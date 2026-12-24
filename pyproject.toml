@@ -1,0 +1,9 @@
+[project]
+name = "gaia-interaction-environment"
+version = "1.0.0"
+description = "A model-agnostic environment for structured interaction, bounded tools, and persistent sessions."
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.unittest]
+test-directory = "tests"

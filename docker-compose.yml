@@ -1,0 +1,42 @@
+services:
+  gaia:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: gaia-interaction-environment:1.0.0
+    container_name: gaia
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${GAIA_PORT:-8000}:8000"
+    environment:
+      GAIA_HOST: 0.0.0.0
+      GAIA_PORT: 8000
+      GAIA_DATABASE_PATH: /app/data/gaia.sqlite3
+      GAIA_ALLOWED_HOSTS: ${GAIA_ALLOWED_HOSTS:-localhost,127.0.0.1,::1}
+      GAIA_API_TOKEN: ${GAIA_API_TOKEN:-}
+      GAIA_LLM_BASE_URL: ${GAIA_LLM_BASE_URL:-https://api.openai.com/v1}
+      GAIA_LLM_API_KEY: ${GAIA_LLM_API_KEY:-}
+      GAIA_LLM_MODEL: ${GAIA_LLM_MODEL:-}
+      GAIA_REQUEST_TIMEOUT: ${GAIA_REQUEST_TIMEOUT:-45}
+      GAIA_MAX_HISTORY: ${GAIA_MAX_HISTORY:-24}
+      GAIA_MAX_BODY_BYTES: ${GAIA_MAX_BODY_BYTES:-32768}
+      GAIA_RATE_LIMIT: ${GAIA_RATE_LIMIT:-90}
+      GAIA_RATE_WINDOW_SECONDS: ${GAIA_RATE_WINDOW_SECONDS:-60}
+    volumes:
+      - gaia-data:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  gaia-data:

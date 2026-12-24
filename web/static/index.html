@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="GAIA — a focused workspace for autonomous interaction, reasoning, and safe tools.">
+  <title>GAIA — Interaction Environment</title>
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <a class="brand" href="/" aria-label="GAIA home">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="brand-copy"><strong>GAIA</strong><small>REASONING ENVIRONMENT</small></span>
+      </a>
+      <button class="new-session" id="new-session" type="button"><span aria-hidden="true">＋</span> New conversation <kbd>⌘ K</kbd></button>
+      <div class="nav-label"><span>WORKSPACE</span><span class="tiny-dot"></span></div>
+      <nav class="primary-nav">
+        <a class="nav-item active" href="#workspace" aria-current="page"><span class="nav-icon">◈</span> Workspace</a>
+        <a class="nav-item" href="#tools"><span class="nav-icon">⌘</span> Tool library <span class="nav-count">02</span></a>
+      </nav>
+      <div class="history-heading"><span class="nav-label">RECENT SESSIONS</span><button id="refresh-sessions" class="icon-button small" title="Refresh sessions" aria-label="Refresh sessions">↻</button></div>
+      <div id="session-list" class="session-list" aria-live="polite"><p class="muted empty-sessions">Your conversations will appear here.</p></div>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-status"><span class="status-orb" id="connection-orb"></span><div><strong id="connection-label">Connecting</strong><small id="connection-detail">Checking local runtime</small></div><button class="icon-button" id="open-settings" title="Connection settings" aria-label="Connection settings">⚙</button></div>
+      <div class="sidebar-footer">GAIA CORE <span>v1.0.0</span></div>
+    </aside>
+
+    <main class="main-area" id="workspace">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workspace</span><span class="crumb-slash">/</span><strong id="current-title">New conversation</strong></div>
+        <div class="topbar-actions"><span class="mode-pill" id="mode-pill"><span class="mode-dot"></span> LOCAL MODE</span><button class="icon-button help-button" id="open-help" type="button" aria-label="Show help" title="What can GAIA do?">?</button><button class="avatar" aria-label="Local workspace">G</button></div>
+      </header>
+
+      <section class="workspace-content">
+        <div class="welcome" id="welcome-panel">
+          <div class="eyebrow"><span class="eyebrow-line"></span> GENERAL AUTONOMOUS INTERACTION</div>
+          <h1>Think clearly.<br><span>Act deliberately.</span></h1>
+          <p class="welcome-copy">A grounded workspace for structured tasks, useful tools, and model-assisted reasoning. Your sessions stay on this machine.</p>
+          <div class="capability-row">
+            <div class="capability"><span class="cap-icon violet">◫</span><span><strong>Context aware</strong><small>Persistent sessions</small></span></div>
+            <div class="capability"><span class="cap-icon cyan">⌘</span><span><strong>Tool enabled</strong><small>Bounded execution</small></span></div>
+            <div class="capability"><span class="cap-icon green">◉</span><span><strong>Model agnostic</strong><small>Local or remote</small></span></div>
+          </div>
+          <div class="prompt-suggestions">
+            <button class="suggestion" data-prompt="Plan a small project from requirements to release."><span>↗</span> Plan a project from start to finish</button>
+            <button class="suggestion" data-prompt="Calculate 125 * (48 + 12) / 5."><span>∑</span> Run a calculation with the safe tool</button>
+            <button class="suggestion" data-prompt="What time is it in UTC?"><span>◷</span> Check the current UTC time</button>
+          </div>
+        </div>
+
+        <div class="conversation" id="conversation-panel" hidden>
+          <div class="conversation-stream" id="message-stream" aria-live="polite" aria-relevant="additions text"></div>
+          <div id="plan-panel" class="plan-panel" hidden><div class="plan-head"><span class="plan-icon">✳</span><div><strong>Execution outline</strong><small>Visible plan · not a private reasoning trace</small></div></div><ol id="plan-list"></ol></div>
+        </div>
+
+        <div class="composer-wrap">
+          <form id="composer" class="composer">
+            <label class="sr-only" for="message-input">Message GAIA</label>
+            <textarea id="message-input" rows="1" maxlength="8000" placeholder="Describe an objective, ask a question, or give GAIA a task…" required></textarea>
+            <div class="composer-bottom"><div class="composer-hints"><span class="sparkle">✧</span><span>Keep it clear. GAIA will make assumptions explicit.</span></div><div class="composer-actions"><kbd>Enter ↵</kbd><button class="send-button" id="send-button" type="submit" aria-label="Send message"><span>Send</span><span aria-hidden="true">↑</span></button></div></div>
+          </form>
+          <p class="disclaimer">GAIA can make mistakes. Verify important outputs before acting on them.</p>
+        </div>
+      </section>
+
+      <aside class="right-rail" aria-label="Runtime information and tools">
+        <div class="rail-card runtime-card">
+          <div class="rail-card-heading"><span>RUNTIME OVERVIEW</span><span class="live-indicator"><i></i> LIVE</span></div>
+          <div class="runtime-state"><span class="runtime-symbol">◎</span><div><strong id="runtime-mode">Local reasoning</strong><small id="runtime-status">Engine ready</small></div></div>
+          <div class="metric-grid"><div class="metric"><strong id="metric-sessions">0</strong><span>Sessions</span></div><div class="metric"><strong id="metric-messages">0</strong><span>Messages</span></div></div>
+          <div class="runtime-foot"><span>Storage</span><strong>SQLite · local</strong></div>
+        </div>
+        <div class="rail-card" id="tools">
+          <div class="rail-card-heading"><span>QUICK TOOLS</span><span class="tool-count">02 AVAILABLE</span></div>
+          <div class="tool-card">
+            <div class="tool-card-top"><span class="tool-glyph">∑</span><span class="tool-tag">MATH</span></div>
+            <strong>Safe calculator</strong><p>Evaluate arithmetic without executing arbitrary code.</p>
+            <form id="calculator-form" class="tool-form"><label class="sr-only" for="calculator-input">Arithmetic expression</label><input id="calculator-input" placeholder="e.g. 24 * (8 + 2)" autocomplete="off" maxlength="160"><button type="submit" aria-label="Calculate">→</button></form>
+            <p id="calculator-result" class="tool-result" aria-live="polite"></p>
+          </div>
+          <div class="tool-card compact-tool">
+            <div class="tool-card-top"><span class="tool-glyph clock-glyph">◷</span><span class="tool-tag">TIME</span></div>
+            <strong>UTC clock</strong><p>Get a fresh UTC timestamp.</p>
+            <button class="text-action" id="get-time" type="button">Get current time <span>↗</span></button>
+            <p id="time-result" class="tool-result" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="rail-note"><span class="note-icon">⌁</span><p><strong>Designed for control.</strong> Tool calls are allowlisted, inputs are validated, and remote model access is opt-in.</p></div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="settings-modal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <button class="modal-close" data-close-modal type="button" aria-label="Close settings">×</button>
+      <div class="modal-eyebrow">WORKSPACE ACCESS</div><h2 id="settings-title">Connection settings</h2>
+      <p>When an API token is configured on the server, enter it here to authorize this browser session. The token is stored in session storage only.</p>
+      <label for="api-token">GAIA API token</label><input id="api-token" type="password" autocomplete="off" placeholder="Paste server token (if required)">
+      <div class="modal-actions"><button class="secondary-button" id="clear-token" type="button">Clear token</button><button class="primary-button" id="save-token" type="button">Save for this session</button></div>
+      <small class="modal-footnote">Model credentials belong in the server environment, never in this browser.</small>
+    </section>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
