@@ -11,7 +11,7 @@
 - [x] Add dashboard controls for plan creation, step progression, cross-session memory search, and recent audit events.
 - [x] Migrate existing SQLite databases without data loss.
 - [x] Add tests for migrations, FTS fallback, memory boundaries, DAG cycles, transition gates, audit behavior, API validation, and dashboard integration.
-- [ ] Keep CI green with lint, tests, container build, and runtime smoke verification.
+- [x] Keep CI green with lint, tests, container build, and runtime smoke verification.
 - [x] Update README, PLAN, CHANGELOG, SECURITY, and PROGRESS.
 
 ## Milestones
@@ -19,7 +19,7 @@
 1. Persistent intelligence layer: indexed conversation memory, retrieval context, and audit events. Implemented.
 2. Workflow orchestration: durable plans, DAG validation, prerequisite enforcement, progress state machine. Implemented.
 3. Operator experience: workflow studio, memory search, and activity timeline in the dashboard. Implemented.
-4. Verification and release: migration/backward-compatibility tests, API/security tests, CI, and updated operations docs. In verification.
+4. Verification and release: migration/backward-compatibility tests, API/security tests, CI, and updated operations docs. Completed; GitHub Actions run #8 passed.
 
 ## Engineering constraints
 
