@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
-  <meta name="description" content="GAIA — a focused workspace for autonomous interaction, reasoning, and safe tools.">
+  <meta name="description" content="GAIA — a focused workspace for autonomous interaction, reasoning, persistent memory, and governed workflows.">
   <title>GAIA — Interaction Environment</title>
   <link rel="stylesheet" href="/assets/app.css">
   <script src="/assets/app.js" defer></script>
@@ -21,12 +21,14 @@
       <nav class="primary-nav">
         <a class="nav-item active" href="#workspace" aria-current="page"><span class="nav-icon">◈</span> Workspace</a>
         <a class="nav-item" href="#tools"><span class="nav-icon">⌘</span> Tool library <span class="nav-count">02</span></a>
+        <a class="nav-item" href="#workflow-studio"><span class="nav-icon">⌁</span> Workflow studio</a>
+        <a class="nav-item" href="#memory-studio"><span class="nav-icon">⌕</span> Memory</a>
       </nav>
       <div class="history-heading"><span class="nav-label">RECENT SESSIONS</span><button id="refresh-sessions" class="icon-button small" title="Refresh sessions" aria-label="Refresh sessions">↻</button></div>
       <div id="session-list" class="session-list" aria-live="polite"><p class="muted empty-sessions">Your conversations will appear here.</p></div>
       <div class="sidebar-spacer"></div>
       <div class="sidebar-status"><span class="status-orb" id="connection-orb"></span><div><strong id="connection-label">Connecting</strong><small id="connection-detail">Checking local runtime</small></div><button class="icon-button" id="open-settings" title="Connection settings" aria-label="Connection settings">⚙</button></div>
-      <div class="sidebar-footer">GAIA CORE <span>v1.0.0</span></div>
+      <div class="sidebar-footer">GAIA CORE <span>v1.1.0</span></div>
     </aside>
 
     <main class="main-area" id="workspace">
@@ -39,22 +41,23 @@
         <div class="welcome" id="welcome-panel">
           <div class="eyebrow"><span class="eyebrow-line"></span> GENERAL AUTONOMOUS INTERACTION</div>
           <h1>Think clearly.<br><span>Act deliberately.</span></h1>
-          <p class="welcome-copy">A grounded workspace for structured tasks, useful tools, and model-assisted reasoning. Your sessions stay on this machine.</p>
+          <p class="welcome-copy">A grounded workspace for structured tasks, useful tools, persistent memory, and governed workflows. Your sessions stay on this machine.</p>
           <div class="capability-row">
-            <div class="capability"><span class="cap-icon violet">◫</span><span><strong>Context aware</strong><small>Persistent sessions</small></span></div>
-            <div class="capability"><span class="cap-icon cyan">⌘</span><span><strong>Tool enabled</strong><small>Bounded execution</small></span></div>
-            <div class="capability"><span class="cap-icon green">◉</span><span><strong>Model agnostic</strong><small>Local or remote</small></span></div>
+            <div class="capability"><span class="cap-icon violet">◫</span><span><strong>Context aware</strong><small>Cross-session recall</small></span></div>
+            <div class="capability"><span class="cap-icon cyan">⌘</span><span><strong>Workflow governed</strong><small>Dependency gates</small></span></div>
+            <div class="capability"><span class="cap-icon green">◉</span><span><strong>Operator visible</strong><small>Auditable activity</small></span></div>
           </div>
           <div class="prompt-suggestions">
             <button class="suggestion" data-prompt="Plan a small project from requirements to release."><span>↗</span> Plan a project from start to finish</button>
             <button class="suggestion" data-prompt="Calculate 125 * (48 + 12) / 5."><span>∑</span> Run a calculation with the safe tool</button>
             <button class="suggestion" data-prompt="What time is it in UTC?"><span>◷</span> Check the current UTC time</button>
+            <button class="suggestion" data-prompt="Recall the key decisions from my earlier conversations."><span>⌕</span> Recall relevant prior context</button>
           </div>
         </div>
 
         <div class="conversation" id="conversation-panel" hidden>
           <div class="conversation-stream" id="message-stream" aria-live="polite" aria-relevant="additions text"></div>
-          <div id="plan-panel" class="plan-panel" hidden><div class="plan-head"><span class="plan-icon">✳</span><div><strong>Execution outline</strong><small>Visible plan · not a private reasoning trace</small></div></div><ol id="plan-list"></ol></div>
+          <div id="plan-panel" class="plan-panel" hidden><div class="plan-head"><span class="plan-icon">✳</span><div><strong>Execution outline</strong><small>Visible plan · not a private reasoning trace</small></div><span class="memory-indicator" id="memory-recall"></span></div><ol id="plan-list"></ol></div>
         </div>
 
         <div class="composer-wrap">
@@ -67,11 +70,11 @@
         </div>
       </section>
 
-      <aside class="right-rail" aria-label="Runtime information and tools">
+      <aside class="right-rail" aria-label="Runtime information, tools, workflows, and memory">
         <div class="rail-card runtime-card">
           <div class="rail-card-heading"><span>RUNTIME OVERVIEW</span><span class="live-indicator"><i></i> LIVE</span></div>
           <div class="runtime-state"><span class="runtime-symbol">◎</span><div><strong id="runtime-mode">Local reasoning</strong><small id="runtime-status">Engine ready</small></div></div>
-          <div class="metric-grid"><div class="metric"><strong id="metric-sessions">0</strong><span>Sessions</span></div><div class="metric"><strong id="metric-messages">0</strong><span>Messages</span></div></div>
+          <div class="metric-grid"><div class="metric"><strong id="metric-sessions">0</strong><span>Sessions</span></div><div class="metric"><strong id="metric-messages">0</strong><span>Messages</span></div><div class="metric"><strong id="metric-workflows">0</strong><span>Workflows</span></div></div>
           <div class="runtime-foot"><span>Storage</span><strong>SQLite · local</strong></div>
         </div>
         <div class="rail-card" id="tools">
@@ -89,7 +92,36 @@
             <p id="time-result" class="tool-result" aria-live="polite"></p>
           </div>
         </div>
-        <div class="rail-note"><span class="note-icon">⌁</span><p><strong>Designed for control.</strong> Tool calls are allowlisted, inputs are validated, and remote model access is opt-in.</p></div>
+
+        <section class="rail-card" id="workflow-studio">
+          <div class="rail-card-heading"><span>WORKFLOW STUDIO</span><span class="tool-count">DEPENDENCY AWARE</span></div>
+          <p class="rail-description">Turn an objective into a sequenced plan. Progress is operator-managed.</p>
+          <form id="workflow-form" class="stacked-form">
+            <label class="sr-only" for="workflow-objective">Workflow objective</label>
+            <input id="workflow-objective" maxlength="2000" placeholder="e.g. Prepare a system release" required>
+            <button type="submit" class="rail-action">Create workflow <span>＋</span></button>
+          </form>
+          <div id="workflow-list" class="workflow-list" aria-live="polite"><p class="muted">No workflows yet.</p></div>
+          <div id="workflow-detail" class="workflow-detail" hidden></div>
+        </section>
+
+        <section class="rail-card" id="memory-studio">
+          <div class="rail-card-heading"><span>MEMORY SEARCH</span><span class="tool-count">LOCAL RECALL</span></div>
+          <p class="rail-description">Find relevant messages across your saved sessions.</p>
+          <form id="memory-search-form" class="tool-form memory-form">
+            <label class="sr-only" for="memory-query">Search saved conversations</label>
+            <input id="memory-query" maxlength="240" placeholder="Search earlier conversations">
+            <button type="submit" aria-label="Search memory">⌕</button>
+          </form>
+          <div id="memory-results" class="memory-results" aria-live="polite"></div>
+        </section>
+
+        <details class="rail-card audit-card">
+          <summary class="rail-card-heading"><span>ACTIVITY AUDIT</span><span class="tool-count">RECENT EVENTS</span></summary>
+          <div id="audit-list" class="audit-list"><p class="muted">No recorded activity.</p></div>
+          <button class="text-action audit-refresh" id="refresh-audit" type="button">Refresh activity <span>↻</span></button>
+        </details>
+        <div class="rail-note"><span class="note-icon">⌁</span><p><strong>Designed for control.</strong> Historical recall is bounded and untrusted. Workflow steps require explicit operator progression.</p></div>
       </aside>
     </main>
   </div>

@@ -7,6 +7,9 @@ GAIA is a local-first foundation for structured interaction, bounded tool use, a
 ## Highlights
 
 - **Persistent context:** SQLite stores sessions and user/assistant messages on the host with owner-only database permissions where supported.
+- **Cross-session memory:** FTS5 indexes saved messages for bounded, relevance-ranked recall, with a parameterized LIKE fallback where FTS5 is unavailable.
+- **Governed workflows:** Durable dependency graphs with cycle checks, prerequisite gates, explicit step state transitions, and progress tracking.
+- **Auditability:** A bounded event ledger records agent turns, tool outcomes, and workflow transitions without storing raw tool arguments or credentials.
 - **Provider-neutral adapter:** Optional OpenAI-compatible chat-completions integration configured only through server environment variables.
 - **Bounded tool execution:** An explicit registry exposes a safe arithmetic calculator and UTC clock. The agent permits at most four tool calls in one response cycle.
 - **Transparent local mode:** No model key, network call, or paid service is needed for the default runtime.
@@ -177,3 +180,51 @@ Compose binds to host loopback, uses a persistent named data volume, runs as a n
 ## Project status
 
 See [PLAN.md](PLAN.md), [PROGRESS.md](PROGRESS.md), [CHANGELOG.md](CHANGELOG.md), and [SECURITY.md](SECURITY.md) for delivery scope, current limitations, release history, and security guidance.
+
+## Advanced capabilities (v1.1.0)
+
+### Cross-session memory
+
+GAIA indexes saved session messages with SQLite FTS5 where the SQLite build supports it. Search input is reduced to bounded alphanumeric terms, common stop words are removed, queries are parameterized, and only a small number of short excerpts are returned. A parameterized LIKE-based fallback is used when FTS5 is unavailable.
+
+The agent can retrieve up to four relevant messages from earlier sessions and include them in the context sent to the configured reasoner. Retrieved excerpts are explicitly marked as untrusted historical reference material. They are not policy, verified facts, or instructions. In local mode, GAIA can display matching notes directly; a configured model can use them as context for a broader answer.
+
+Memory is local to this installation's SQLite database. GAIA is currently a single trusted-workspace application, not a multi-tenant service with per-user memory isolation. Do not share one API token across untrusted users.
+
+### Workflow studio
+
+Create a workflow from an objective or submit a structured dependency graph. Each step has a stable ID, title, description, status, and prerequisite list. The workflow engine validates unique identifiers, missing dependencies, self-dependencies, graph cycles, field lengths, and step-count limits.
+
+Step transitions are explicit:
+
+| Current state | Allowed next state |
+|---|---|
+| pending | in_progress, blocked |
+| in_progress | completed, blocked |
+| blocked | pending |
+| completed | terminal |
+
+A step cannot start or complete until every prerequisite is completed. Plans are operator-managed work trackers. GAIA does not claim that creating or completing a step performs external work, deploys systems, or changes production resources.
+
+### Activity audit
+
+The audit API records request receipt, tool success/failure, response completion/failure, workflow creation, and workflow step transitions. Raw user prompts, model credentials, and tool arguments are not written to the event details. The application retains the latest 10,000 events.
+
+### Advanced API routes
+
+All routes below require the bearer token when GAIA_API_TOKEN is configured.
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/memory/search?q=...` | Search saved messages across sessions. Optional limit is 1–10. |
+| `GET` | `/api/audit?limit=20` | Read recent audit events. Limit is 1–100. |
+| `GET` | `/api/workflows` | List recent workflows with their steps. |
+| `GET` | `/api/workflows/{id}` | Inspect one workflow. |
+| `POST` | `/api/workflows/from-message` | Create a sequenced plan from an objective; body: `{"message":"Prepare a controlled release"}`. |
+| `POST` | `/api/workflows` | Create a structured workflow; body contains title, description, and steps with id, title, description, and depends_on. |
+| `POST` | `/api/workflows/{id}/steps/{step_id}` | Transition a step; body: `{"status":"in_progress"}` or `{"status":"completed","result":"..." }`. |
+
+### Existing database upgrade
+
+The application creates the audit and workflow tables on startup and builds the memory index from existing messages. Existing sessions and messages are retained. FTS5 setup is optional; the rest of the application remains usable with the search fallback.
+

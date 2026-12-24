@@ -32,6 +32,8 @@ jobs:
         run: ruff check .
       - name: Validate Python syntax
         run: python -W error::SyntaxWarning -m compileall -q main.py src tests
+      - name: Validate dashboard JavaScript syntax
+        run: node --check web/static/app.js
       - name: Run unit and integration tests
         run: python -m unittest discover -s tests -v
       - name: Validate configuration
