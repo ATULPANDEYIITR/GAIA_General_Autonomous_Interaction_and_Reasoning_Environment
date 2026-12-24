@@ -1,4 +1,4 @@
-"""Small same-origin HTTP API and static dashboard server."""
+"""Same-origin HTTP API, static dashboard, request controls, and workflow routes."""
 from __future__ import annotations
 
 import hmac
@@ -11,11 +11,12 @@ from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
-from .agent import Agent
+from .agent import Agent, build_plan
 from .config import Settings
 from .tools import ToolRegistry
+from .workflow import WorkflowError
 
 LOGGER = logging.getLogger("gaia.http")
 STATIC_ROOT = Path(__file__).resolve().parents[2] / "web" / "static"
@@ -58,7 +59,8 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if not self._validate_host():
             return
-        path = unquote(urlsplit(self.path).path)
+        parsed = urlsplit(self.path)
+        path = unquote(parsed.path)
         if path == "/":
             self._serve_static("index.html")
             return
@@ -66,7 +68,7 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
             self._serve_static(path.rsplit("/", 1)[1])
             return
         if path == "/api/health":
-            self._send_json(200, {"status": "ok", "service": "gaia", "version": "1.0.0"})
+            self._send_json(200, {"status": "ok", "service": "gaia", "version": "1.1.0"})
             return
         if not path.startswith("/api/"):
             self._send_json(404, {"error": "Resource not found"})
@@ -79,6 +81,26 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
             elif path == "/api/sessions":
                 sessions = self.server.agent.store.list_sessions(30)
                 self._send_json(200, {"sessions": [self._object(item) for item in sessions]})
+            elif path == "/api/audit":
+                limit = self._query_limit(parse_qs(parsed.query))
+                self._send_json(200, {"events": self.server.agent.store.list_audit_events(limit)})
+            elif path == "/api/memory/search":
+                parameters = parse_qs(parsed.query)
+                query = parameters.get("q", [""])[0].strip()
+                if len(query) > 240:
+                    raise ValueError("Memory search query must be 240 characters or fewer")
+                limit = self._query_limit(parameters, default=5, maximum=10)
+                results = self.server.agent.store.search_memory(query, limit=limit)
+                self._send_json(200, {"query": query, "results": results})
+            elif path == "/api/workflows":
+                self._send_json(200, {"workflows": self.server.agent.workflows.list(30)})
+            elif path.startswith("/api/workflows/"):
+                workflow_id = path.removeprefix("/api/workflows/")
+                if "/" in workflow_id:
+                    self._send_json(404, {"error": "Resource not found"})
+                    return
+                workflow = self.server.agent.workflows.get(workflow_id)
+                self._send_json(200, {"workflow": workflow}) if workflow else self._send_json(404, {"error": "Workflow not found"})
             elif path.startswith("/api/sessions/"):
                 session_id = path.removeprefix("/api/sessions/")
                 result = self.server.agent.get_session(session_id)
@@ -88,6 +110,8 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
                     self._send_json(200, result)
             else:
                 self._send_json(404, {"error": "Resource not found"})
+        except ValueError as exc:
+            self._send_json(400, {"error": str(exc)})
         except Exception:
             LOGGER.exception("GET request failed")
             self._send_json(500, {"error": "Internal server error"})
@@ -111,6 +135,27 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
                 result = self.server.agent.send_message(session_id, payload.get("message", ""))
                 self._send_json(201, result)
                 return
+            if path == "/api/workflows/from-message":
+                message = payload.get("message", "")
+                plan = build_plan(message) if isinstance(message, str) else []
+                workflow = self.server.agent.workflows.create_from_plan(message, plan)
+                self._send_json(201, {"workflow": workflow, "plan_source": "local_planner"})
+                return
+            if path == "/api/workflows":
+                workflow = self.server.agent.workflows.create(
+                    payload.get("title", ""),
+                    payload.get("description", ""),
+                    payload.get("steps", []),
+                )
+                self._send_json(201, {"workflow": workflow})
+                return
+            parts = path.strip("/").split("/")
+            if len(parts) == 5 and parts[0:2] == ["api", "workflows"] and parts[3] == "steps":
+                workflow = self.server.agent.workflows.transition(
+                    parts[2], parts[4], payload.get("status", ""), payload.get("result", "")
+                )
+                self._send_json(200, {"workflow": workflow})
+                return
             if path == "/api/tools/calculator":
                 self._send_json(200, self.server.tool_registry.execute("calculator", {"expression": payload.get("expression")}))
                 return
@@ -118,10 +163,12 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(200, self.server.tool_registry.execute("get_current_time", {}))
                 return
             self._send_json(404, {"error": "Resource not found"})
+        except WorkflowError as exc:
+            self._send_json(400, {"error": str(exc)})
         except ValueError as exc:
             self._send_json(400, {"error": str(exc)})
-        except KeyError:
-            self._send_json(404, {"error": "Session not found"})
+        except KeyError as exc:
+            self._send_json(404, {"error": str(exc).strip("'") or "Resource not found"})
         except RuntimeError as exc:
             self._send_json(502, {"error": str(exc)})
         except Exception:
@@ -178,6 +225,17 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
             raise ValueError("Request body must be a JSON object")
         return payload
 
+    @staticmethod
+    def _query_limit(parameters: dict[str, list[str]], default: int = 20, maximum: int = 100) -> int:
+        raw = parameters.get("limit", [str(default)])[0]
+        try:
+            value = int(raw)
+        except ValueError as exc:
+            raise ValueError("Limit must be an integer") from exc
+        if not 1 <= value <= maximum:
+            raise ValueError(f"Limit must be between 1 and {maximum}")
+        return value
+
     def _serve_static(self, filename: str) -> None:
         if filename not in {"index.html", "app.css", "app.js"}:
             self._send_json(404, {"error": "Resource not found"})
@@ -210,6 +268,9 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("X-Permitted-Cross-Domain-Policies", "none")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         self.send_header(
             "Content-Security-Policy",

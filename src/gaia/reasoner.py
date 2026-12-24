@@ -36,6 +36,28 @@ class LocalReasoner:
                 return AssistantTurn(f"The current UTC time is {result['utc']}.")
             if "error" in result:
                 return AssistantTurn(f"I could not run that tool: {result['error']}")
+        memory_context = next(
+            (message.get("content", "") for message in messages
+             if message.get("role") == "system" and "Historical snippets retrieved" in message.get("content", "")),
+            "",
+        )
+        if memory_context:
+            serialized = memory_context.split("Snippets:", 1)[-1].strip()
+            try:
+                snippets = json.loads(serialized)
+            except json.JSONDecodeError:
+                snippets = []
+            excerpts = [
+                str(item.get("content", ""))[:500]
+                for item in snippets[:4] if isinstance(item, dict) and item.get("content")
+            ]
+            if excerpts:
+                summary = "\n".join(f"- {excerpt}" for excerpt in excerpts)
+                return AssistantTurn(
+                    "I found these relevant notes in your earlier conversations:\n"
+                    + summary
+                    + "\n\nThese are historical references, not verified current facts."
+                )
         user_text = next((message.get("content", "") for message in reversed(messages) if message.get("role") == "user"), "")
         calc_match = self._CALC.search(user_text.strip())
         if calc_match:

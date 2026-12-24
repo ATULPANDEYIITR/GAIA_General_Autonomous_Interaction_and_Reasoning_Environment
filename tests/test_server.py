@@ -4,11 +4,13 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+
 from src.gaia.agent import Agent
 from src.gaia.config import Settings
 from src.gaia.reasoner import LocalReasoner
 from src.gaia.server import create_server
 from src.gaia.storage import Store
+
 
 class ServerTests(unittest.TestCase):
     def setUp(self):
@@ -16,7 +18,7 @@ class ServerTests(unittest.TestCase):
         settings = Settings(
             host="127.0.0.1", port=0,
             database_path=Path(self.temp_dir.name) / "http.sqlite3",
-            api_token="test-token", rate_limit=100, max_body_bytes=1024,
+            api_token="test-token", rate_limit=100, max_body_bytes=4096,
         )
         self.server = create_server(settings, Agent(Store(settings.database_path), LocalReasoner()))
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -72,10 +74,11 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(headers["X-Frame-Options"], "DENY")
         self.assertIn("Content-Security-Policy", headers)
+        self.assertEqual(headers["Cross-Origin-Resource-Policy"], "same-origin")
 
     def test_request_body_limit_and_rate_limit(self):
         connection = http.client.HTTPConnection("127.0.0.1", self.port, timeout=3)
-        connection.request("POST", "/api/sessions", body=b" " * 1100, headers={"Authorization": "Bearer test-token", "Content-Type": "application/json"})
+        connection.request("POST", "/api/sessions", body=b" " * 5000, headers={"Authorization": "Bearer test-token", "Content-Type": "application/json"})
         response = connection.getresponse()
         self.assertEqual(response.status, 400)
         response.read()
@@ -96,6 +99,54 @@ class ServerTests(unittest.TestCase):
         status, body, _ = self.request("POST", "/api/tools/calculator", {"expression": "__import__('os')"})
         self.assertEqual(status, 400)
         self.assertIn("Only numeric", body["error"])
+
+    def test_memory_search_and_audit_endpoints(self):
+        status, session, _ = self.request("POST", "/api/sessions", {})
+        self.assertEqual(status, 201)
+        session_id = session["session"]["id"]
+        self.request("POST", f"/api/sessions/{session_id}/messages", {
+            "message": "Our Aurora energy forecast uses hourly solar generation profiles."
+        })
+        status, memory, _ = self.request("GET", "/api/memory/search?q=Aurora%20energy%20forecast")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(memory["results"]), 1)
+        self.assertIn("hourly solar", memory["results"][0]["content"])
+        status, audit, _ = self.request("GET", "/api/audit?limit=10")
+        self.assertEqual(status, 200)
+        self.assertIn("agent.response.completed", [event["event_type"] for event in audit["events"]])
+
+    def test_workflow_endpoints_enforce_dependencies(self):
+        status, body, _ = self.request("POST", "/api/workflows/from-message", {
+            "message": "Build an internal portal for the operations team"
+        })
+        self.assertEqual(status, 201)
+        workflow = body["workflow"]
+        workflow_id = workflow["id"]
+        steps = workflow["steps"]
+        self.assertGreaterEqual(len(steps), 3)
+        status, failure, _ = self.request("POST", f"/api/workflows/{workflow_id}/steps/{steps[1]['id']}", {
+            "status": "in_progress"
+        })
+        self.assertEqual(status, 400)
+        self.assertIn("prerequisite", failure["error"])
+        status, result, _ = self.request("POST", f"/api/workflows/{workflow_id}/steps/{steps[0]['id']}", {
+            "status": "in_progress"
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(result["workflow"]["steps"][0]["status"], "in_progress")
+        status, listing, _ = self.request("GET", "/api/workflows")
+        self.assertEqual(status, 200)
+        self.assertEqual(listing["workflows"][0]["id"], workflow_id)
+        status, invalid, _ = self.request("POST", "/api/workflows", {
+            "title": "Invalid graph",
+            "description": "",
+            "steps": [
+                {"id": "a", "title": "A", "depends_on": ["b"]},
+                {"id": "b", "title": "B", "depends_on": ["a"]},
+            ],
+        })
+        self.assertEqual(status, 400)
+        self.assertIn("cycle", invalid["error"])
 
 if __name__ == "__main__":
     unittest.main()

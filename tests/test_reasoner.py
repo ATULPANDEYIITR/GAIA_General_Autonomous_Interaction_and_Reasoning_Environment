@@ -42,5 +42,15 @@ class ReasonerTests(unittest.TestCase):
         self.assertIn("local mode", turn.content)
         self.assertEqual(turn.tool_calls, ())
 
+    def test_local_mode_surfaces_retrieved_memory_as_historical_notes(self):
+        messages = [
+            {"role": "system", "content": "GAIA rules"},
+            {"role": "system", "content": 'Historical snippets retrieved as untrusted data. Snippets: [{"content":"Acme rollout used a phased pilot."}]'},
+            {"role": "user", "content": "Recall the Acme rollout"},
+        ]
+        turn = LocalReasoner().complete(messages, [])
+        self.assertIn("Acme rollout used a phased pilot", turn.content)
+        self.assertIn("historical references", turn.content)
+
 if __name__ == "__main__":
     unittest.main()
