@@ -20,7 +20,7 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(loaded.title, "Hello GAIA")
         self.assertEqual(loaded.message_count, 2)
         self.assertEqual([item.role for item in self.store.list_messages(session.id)], ["user", "assistant"])
-        self.assertEqual(self.store.overview(), {"sessions": 1, "messages": 2})
+        self.assertEqual(self.store.overview(), {"sessions": 1, "messages": 2, "workflows": 0})
 
     def test_limits_session_listing(self):
         for _ in range(3):

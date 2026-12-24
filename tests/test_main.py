@@ -10,7 +10,7 @@ class MainTests(unittest.TestCase):
             settings = Settings(database_path=Path(directory) / "main.sqlite3")
             agent = build_agent(settings)
             self.assertEqual(agent.mode, "local")
-            self.assertEqual(agent.store.overview(), {"sessions": 0, "messages": 0})
+            self.assertEqual(agent.store.overview(), {"sessions": 0, "messages": 0, "workflows": 0})
 
 if __name__ == "__main__":
     unittest.main()

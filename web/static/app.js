@@ -178,11 +178,11 @@
     const progressValue = document.createElement("span");
     progressValue.textContent = completed + " / " + total + " complete";
     progressLabel.append(progressText, progressValue);
-    const progress = document.createElement("div");
+    const progress = document.createElement("progress");
     progress.className = "workflow-progress";
-    const fill = document.createElement("span");
-    fill.style.width = (total ? completed / total * 100 : 0) + "%";
-    progress.append(fill);
+    progress.max = total || 1;
+    progress.value = completed;
+    progress.setAttribute("aria-label", "Workflow completion");
     const steps = document.createElement("div");
     steps.className = "workflow-steps";
     const completedIds = new Set(workflow.steps.filter((step) => step.status === "completed").map((step) => step.id));

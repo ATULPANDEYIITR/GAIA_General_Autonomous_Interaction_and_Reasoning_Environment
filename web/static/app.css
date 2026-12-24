@@ -58,3 +58,8 @@
 .audit-refresh{margin-top:10px}
 @media(max-width:920px){.right-rail{max-height:none}}
 @media(max-width:640px){.right-rail{display:flex;max-height:none;border:0;padding:0 15px 22px;background:transparent}.main-area{grid-template-rows:54px auto}.workspace-content{min-height:calc(100vh - 169px)}.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.rail-card{width:100%}}
+
+progress.workflow-progress{appearance:none;display:block;width:100%;height:5px;border:0;border-radius:9px;background:rgba(150,171,208,.12);overflow:hidden}
+progress.workflow-progress::-webkit-progress-bar{background:rgba(150,171,208,.12);border-radius:9px}
+progress.workflow-progress::-webkit-progress-value{background:linear-gradient(90deg,#69cddd,#8baeff);border-radius:9px}
+progress.workflow-progress::-moz-progress-bar{background:linear-gradient(90deg,#69cddd,#8baeff);border-radius:9px}
