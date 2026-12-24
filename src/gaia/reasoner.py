@@ -51,8 +51,8 @@ class LocalReasoner:
         return AssistantTurn(
             "I’ve saved your request in this GAIA session. The environment is currently in **local mode**: "
             "it can manage context and run its allowlisted tools, but it does not claim to perform general "
-            "language-model reasoning without a configured provider. Set \`GAIA_LLM_API_KEY\` and "
-            "\`GAIA_LLM_MODEL\` to enable an OpenAI-compatible model."
+            "language-model reasoning without a configured provider. Set GAIA_LLM_API_KEY and "
+            "GAIA_LLM_MODEL to enable an OpenAI-compatible model."
         )
 
 class OpenAICompatibleReasoner:
