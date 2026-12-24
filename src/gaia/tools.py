@@ -1,7 +1,6 @@
 """Explicitly allowlisted, schema-validated tools available to the agent."""
 from __future__ import annotations
 import ast
-import json
 import math
 import operator
 from datetime import datetime, timezone
