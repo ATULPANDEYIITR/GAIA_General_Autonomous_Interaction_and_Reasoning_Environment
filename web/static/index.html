@@ -71,7 +71,7 @@
           <form id="composer" class="composer">
             <label class="sr-only" for="message-input">Message GAIA</label>
             <textarea id="message-input" rows="1" maxlength="8000" placeholder="Describe an objective, ask a question, or give GAIA a task…" required></textarea>
-            <div class="composer-bottom"><div class="composer-hints"><span class="sparkle">✧</span><span>Keep it clear. GAIA will make assumptions explicit.</span></div><div class="composer-actions"><kbd>Enter ↵</kbd><button class="send-button" id="send-button" type="submit" aria-label="Send message"><span>Send</span><span aria-hidden="true">↑</span></button></div></div>
+            <div class="composer-bottom"><div class="composer-hints"><span class="sparkle">✧</span><span>Keep it clear. GAIA will make assumptions explicit.</span><span id="message-counter" class="message-counter">0 / 8,000</span></div><div class="composer-actions"><kbd>Enter ↵</kbd><button class="send-button" id="send-button" type="submit" aria-label="Send message"><span>Send</span><span aria-hidden="true">↑</span></button></div></div>
           </form>
           <p class="disclaimer">GAIA can make mistakes. Verify important outputs before acting on them.</p>
         </div>
@@ -83,6 +83,7 @@
           <div class="runtime-state"><span class="runtime-symbol">◎</span><div><strong id="runtime-mode">Local reasoning</strong><small id="runtime-status">Engine ready</small></div></div>
           <div class="metric-grid"><div class="metric"><strong id="metric-sessions">0</strong><span>Sessions</span></div><div class="metric"><strong id="metric-messages">0</strong><span>Messages</span></div><div class="metric"><strong id="metric-workflows">0</strong><span>Workflows</span></div></div>
           <div class="runtime-foot"><span>Storage</span><strong>SQLite · local</strong></div>
+          <div class="runtime-clock"><span class="clock-live-dot" aria-hidden="true"></span><div><strong id="local-clock">--:--:--</strong><small id="local-date">Local time</small></div><span class="clock-caption">YOUR TIME</span></div>
         </div>
         <div class="rail-card" id="tools">
           <div class="rail-card-heading"><span>QUICK TOOLS</span><span class="tool-count">02 AVAILABLE</span></div>

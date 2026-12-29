@@ -115,3 +115,81 @@ h1 span { background:var(--accent-gradient);-webkit-background-clip:text;backgro
 @media(max-width:1180px) { .session-list { max-height:28vh; } }
 @media(max-width:640px) { .session-filter-wrap { display:none; }.topbar-actions{gap:5px}.accent-switch,.help-button{width:29px;height:29px}.mode-pill{max-width:118px;white-space:nowrap} }
 @media(prefers-reduced-motion:reduce) { .welcome{animation:none!important}.new-session,.nav-item,.suggestion,.rail-card,.icon-button{transition:none!important} }
+
+
+/* Conversation and composer interaction layer */
+.message-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 7px;
+}
+.message-copy {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 3px 7px;
+  color: #8295b0;
+  background: rgba(255,255,255,.035);
+  font-size: 9px;
+  transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+.message-copy:hover {
+  color: var(--cyan);
+  border-color: color-mix(in srgb, var(--cyan) 30%, transparent);
+  background: var(--accent-wash);
+}
+.message-counter {
+  margin-left: 8px;
+  color: #61738f;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.message-counter.near-limit {
+  color: var(--red);
+  font-weight: 700;
+}
+.runtime-clock {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 11px;
+  padding: 10px;
+  border: 1px solid color-mix(in srgb, var(--cyan) 16%, transparent);
+  border-radius: 9px;
+  background: linear-gradient(110deg, var(--accent-wash), rgba(255,255,255,.018));
+}
+.clock-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--green);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--green) 72%, transparent);
+  animation: gaia-pulse 2.1s ease-in-out infinite;
+}
+.runtime-clock > div { display: grid; gap: 3px; }
+.runtime-clock strong {
+  color: #edf7ff;
+  font-size: 14px;
+  letter-spacing: .04em;
+  font-variant-numeric: tabular-nums;
+}
+.runtime-clock small { color: #8192ad; font-size: 8px; }
+.clock-caption {
+  margin-left: auto;
+  color: var(--cyan);
+  font-size: 7px;
+  letter-spacing: .13em;
+  font-weight: 800;
+}
+@keyframes gaia-pulse {
+  0%, 100% { opacity: .55; transform: scale(.88); }
+  50% { opacity: 1; transform: scale(1.18); }
+}
+@media (max-width: 640px) {
+  .composer-hints { align-items: flex-start; flex-wrap: wrap; }
+  .message-counter { margin-left: 0; }
+  .runtime-clock { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clock-live-dot { animation: none !important; }
+}

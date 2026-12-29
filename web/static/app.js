@@ -95,6 +95,18 @@
     const date = new Date(timestamp);
     time.textContent = Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     body.append(label, text, time);
+    if (role === "assistant") {
+      const actions = document.createElement("div");
+      actions.className = "message-actions";
+      const copyButton = document.createElement("button");
+      copyButton.type = "button";
+      copyButton.className = "message-copy";
+      copyButton.textContent = "Copy";
+      copyButton.setAttribute("aria-label", "Copy GAIA response");
+      copyButton.addEventListener("click", () => copyResponse(content, copyButton));
+      actions.append(copyButton);
+      body.append(actions);
+    }
     row.append(avatar, body);
     $("#message-stream").append(row);
     $("#message-stream").lastElementChild?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -463,6 +475,7 @@
       showConversation();
       addMessage("user", content);
       $("#message-input").value = "";
+      updateComposerMetrics();
       showThinking();
       const result = await api("/api/sessions/" + encodeURIComponent(state.sessionId) + "/messages", {
         method: "POST", body: JSON.stringify({ message: content })
@@ -495,6 +508,38 @@
     $("#time-result").textContent = result.utc;
   }
 
+  function updateLocalClock() {
+    const now = new Date();
+    $("#local-clock").textContent = now.toLocaleTimeString([], {
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    $("#local-date").textContent = now.toLocaleDateString([], {
+      weekday: "short", month: "short", day: "numeric"
+    });
+  }
+
+  function updateComposerMetrics() {
+    const input = $("#message-input");
+    const counter = $("#message-counter");
+    const length = input.value.length;
+    counter.textContent = length.toLocaleString() + " / 8,000";
+    counter.classList.toggle("near-limit", length >= 7_200);
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 180) + "px";
+  }
+
+  async function copyResponse(content, button) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
+      await navigator.clipboard.writeText(content);
+      button.textContent = "Copied";
+      toast("Response copied to clipboard.");
+      window.setTimeout(() => { button.textContent = "Copy"; }, 1400);
+    } catch {
+      toast("Clipboard access is unavailable. Select the response text to copy it.");
+    }
+  }
+
   async function initialize() {
     try {
       await api("/api/health");
@@ -525,6 +570,7 @@
     state.sessionFilter = event.target.value || "";
     renderSessions();
   });
+  $("#message-input").addEventListener("input", updateComposerMetrics);
   $("#refresh-sessions").addEventListener("click", () => refreshOverview().catch((error) => toast(error.message)));
   $("#open-settings").addEventListener("click", openSettings);
   $("#open-help").addEventListener("click", () => sendMessage("Help me understand GAIA's capabilities and current runtime mode."));
@@ -573,5 +619,8 @@
     if (event.key === "Escape") $("#settings-modal").hidden = true;
   });
   initializeAccentPalette();
+  updateComposerMetrics();
+  updateLocalClock();
+  window.setInterval(updateLocalClock, 1000);
   initialize();
 })();
