@@ -48,7 +48,6 @@ class Store:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
         connection.execute("PRAGMA busy_timeout = 10000")
-        connection.execute("PRAGMA journal_mode = WAL")
         return connection
 
     @contextmanager
@@ -62,6 +61,9 @@ class Store:
 
     def initialize(self) -> None:
         with self._connection() as connection:
+            # Journal mode is a database-level setting. Configure it once at
+            # initialization instead of issuing the pragma on every request.
+            connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS sessions (
@@ -143,6 +145,15 @@ class Store:
             except sqlite3.OperationalError:
                 self._fts_enabled = False
 
+    def health_check(self) -> bool:
+        """Return whether SQLite can read the database and its pages pass quick_check."""
+        try:
+            with self._connection() as connection:
+                result = connection.execute("PRAGMA quick_check(1)").fetchone()
+            return bool(result and result[0] == "ok")
+        except sqlite3.Error:
+            return False
+
     def create_session(self, title: str = "New conversation") -> Session:
         session_id = str(uuid.uuid4())
         timestamp = utc_now()
@@ -171,6 +182,20 @@ class Store:
                 "GROUP BY s.id ORDER BY s.updated_at DESC LIMIT ?", (limit,),
             ).fetchall()
         return [self._session(row) for row in rows]
+
+    def delete_session(self, session_id: str) -> bool:
+        """Delete one conversation, its messages, and session-scoped audit events."""
+        with self._connection() as connection:
+            exists = connection.execute(
+                "SELECT 1 FROM sessions WHERE id = ?", (session_id,)
+            ).fetchone()
+            if exists is None:
+                return False
+            connection.execute("DELETE FROM audit_events WHERE session_id = ?", (session_id,))
+            connection.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
+        # The sessions foreign key cascades to messages; the FTS delete trigger
+        # removes the corresponding search-index rows in the same transaction.
+        return True
 
     def add_message(self, session_id: str, role: str, content: str) -> Message:
         if role not in {"user", "assistant"}:
