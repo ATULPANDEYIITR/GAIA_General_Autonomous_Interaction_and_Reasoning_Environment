@@ -61,3 +61,11 @@
 - The final branch head passed GitHub Actions run #12: Ruff, Python compilation, JavaScript syntax check, all 46 unit/integration tests, configuration validation, Docker image build, and container readiness smoke check.
 - Runs #10, #11, and #12 all completed successfully for the three successive implementation milestones.
 - A local clone was not available because the execution environment could not resolve github.com; validation was performed by the repository's GitHub Actions runner.
+
+
+### Additional audit-governance increment
+- Replaced the fixed 10,000-event cleanup threshold with a configurable `GAIA_AUDIT_RETENTION` setting (default 10,000; valid configuration range 100–1,000,000).
+- Passed the retention policy from validated environment settings through application construction into the SQLite store.
+- Added tests for configuration bounds and exact newest-event retention behavior.
+- Updated Compose environment forwarding, `.env.example`, README, changelog, and operations runbook.
+- CI for this additional increment is pending and will be recorded after the branch run completes.

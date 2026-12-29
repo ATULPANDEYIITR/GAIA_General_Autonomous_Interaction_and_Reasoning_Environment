@@ -54,6 +54,14 @@ class SettingsTests(unittest.TestCase):
         with patch.dict(os.environ, {"GAIA_HOST": "::1"}, clear=True):
             self.assertEqual(Settings.from_env().host, "::1")
 
+    def test_audit_retention_is_configurable_and_bounded(self):
+        with patch.dict(os.environ, {"GAIA_AUDIT_RETENTION": "2500"}, clear=True):
+            self.assertEqual(Settings.from_env().audit_retention, 2500)
+        for value in ("99", "1000001", "not-an-integer"):
+            with self.subTest(value=value), patch.dict(os.environ, {"GAIA_AUDIT_RETENTION": value}, clear=True):
+                with self.assertRaises(ConfigurationError):
+                    Settings.from_env()
+
     def test_rejects_invalid_port_and_credential_url(self):
         with patch.dict(os.environ, {"GAIA_PORT": "70000"}, clear=True):
             with self.assertRaises(ConfigurationError):

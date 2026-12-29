@@ -13,6 +13,18 @@ class StorageLifecycleTests(unittest.TestCase):
     def tearDown(self):
         self.temp_dir.cleanup()
 
+    def test_audit_retention_keeps_only_the_latest_configured_events(self):
+        for index in range(4):
+            self.store.record_audit_event(
+                f"retention.event.{index}",
+                details={"sequence": index},
+            )
+        events = self.store.list_audit_events(10)
+        self.assertEqual(
+            [event["event_type"] for event in events],
+            ["retention.event.3", "retention.event.2"],
+        )
+
     def test_health_check_reports_database_ready(self):
         self.assertTrue(self.store.health_check())
 

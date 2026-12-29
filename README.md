@@ -215,7 +215,7 @@ A step cannot start or complete until every prerequisite is completed. Plans are
 
 ### Activity audit
 
-The audit API records request receipt, tool success/failure, response completion/failure, workflow creation, and workflow step transitions. Raw user prompts, model credentials, and tool arguments are not written to the event details. The application retains the latest 10,000 events.
+The audit API records request receipt, tool success/failure, response completion/failure, workflow creation, and workflow step transitions. Raw user prompts, model credentials, and tool arguments are not written to the event details. The application retains the latest `GAIA_AUDIT_RETENTION` events (default 10,000; configurable from 100 to 1,000,000). Older events are removed as new events are written.
 
 ### Advanced API routes
 

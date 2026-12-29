@@ -102,4 +102,5 @@ class Settings:
             max_body_bytes=_positive_int("GAIA_MAX_BODY_BYTES", 32_768, minimum=1_024, maximum=1_048_576),
             rate_limit=_positive_int("GAIA_RATE_LIMIT", 90, maximum=10_000),
             rate_window_seconds=_positive_int("GAIA_RATE_WINDOW_SECONDS", 60, maximum=3_600),
+            audit_retention=_positive_int("GAIA_AUDIT_RETENTION", 10_000, minimum=100, maximum=1_000_000),
         )

@@ -295,7 +295,8 @@ class Store:
             )
             connection.execute(
                 "DELETE FROM audit_events WHERE id NOT IN "
-                "(SELECT id FROM audit_events ORDER BY id DESC LIMIT 10000)"
+                "(SELECT id FROM audit_events ORDER BY id DESC LIMIT ?)",
+                (self.audit_retention,),
             )
 
     def list_audit_events(self, limit: int = 20) -> list[dict[str, Any]]:

@@ -43,3 +43,9 @@
 - [x] Verify the complete branch with GitHub Actions before considering the milestone release-ready.
 
 The v1.2 work preserves the local-first standard-library architecture and the existing single-workspace boundary. It does not introduce multi-tenant claims or external tool execution.
+
+
+### Audit retention policy
+- [x] Make event-count retention configurable at startup with a validated upper bound.
+- [x] Keep the most recent configured events and prune older rows as new events are written.
+- [x] Cover retention configuration and persistence behavior with automated tests.

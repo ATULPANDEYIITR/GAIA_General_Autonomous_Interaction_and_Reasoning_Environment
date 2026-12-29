@@ -17,6 +17,7 @@ All notable changes to GAIA are documented here.
 
 ### Reliability
 - SQLite WAL mode is configured during store initialization rather than re-applied on each connection.
+- Audit-event retention is configurable through `GAIA_AUDIT_RETENTION` (default 10,000; accepted range 100–1,000,000).
 - Runtime version reporting now uses the package version constant.
 
 ## [1.1.0] - 2026-12-24

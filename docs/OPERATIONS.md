@@ -67,3 +67,16 @@ Store backups outside the running host and protect them as sensitive conversatio
 - Rate limiting is in-memory and process-local. Multiple replicas require a shared abuse-control layer.
 - Workflow steps remain operator-managed tracking records; they do not execute shell commands or external operations.
 - Database readiness is not a substitute for tested backups, TLS, access control, or disaster-recovery exercises.
+
+
+## 6. Audit-event retention
+
+Set `GAIA_AUDIT_RETENTION` to control how many of the newest audit events remain in SQLite. The default is 10,000 events. Valid values are 100 through 1,000,000. When a new event is written, rows older than the configured newest-event window are deleted in the same transaction.
+
+Set the value in `.env` before starting Compose:
+
+```dotenv
+GAIA_AUDIT_RETENTION=10000
+```
+
+This is a count-based retention policy, not a time-based compliance archive. Export records required by a formal retention schedule before they age out. The setting is read at process start; restart GAIA after changing it.
