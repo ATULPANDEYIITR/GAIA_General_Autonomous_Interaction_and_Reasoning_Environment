@@ -84,4 +84,5 @@
 
 ### Validation
 - First visual-layer commit passed CI run #18.
-- The interaction, contract-test, and release-metadata increment is being validated by GitHub Actions.
+- GitHub Actions run #20 verified the 5 frontend contract tests but found the new theme stylesheet was missing from the lower-level static-file allowlist (404). The server allowlist was corrected in commit `de79ff0c879a13a179711f22319c5ebfd1d73238`.
+- Run #21 passed on corrected head `de79ff0c879a13a179711f22319c5ebfd1d73238`: all 54 tests passed in 7.748 seconds; Ruff, Python compilation, JavaScript syntax, configuration validation, Docker build, readiness smoke test, and cleanup all succeeded.
