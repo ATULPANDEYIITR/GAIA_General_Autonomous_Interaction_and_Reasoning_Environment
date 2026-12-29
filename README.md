@@ -14,6 +14,7 @@ GAIA is a local-first foundation for structured interaction, bounded tool use, a
 - **Provider-neutral adapter:** Optional OpenAI-compatible chat-completions integration configured only through server environment variables.
 - **Bounded tool execution:** An explicit registry exposes a safe arithmetic calculator and UTC clock. The agent permits at most four tool calls in one response cycle.
 - **Transparent local mode:** No model key, network call, or paid service is needed for the default runtime.
+- **Vibrant operator UI:** Aurora, Ember, and Jade accent palettes; instant session filtering; live local clock; auto-growing composer with character count; and one-click assistant response copying.
 - **Responsive workspace:** Session history, conversation view, visible task outline, runtime counters, and quick tools work without a frontend build step.
 - **Defensive defaults:** Input validation, maximum request sizes, bearer-token support, rate limiting, restrictive browser security headers, and parameterized SQL.
 - **Minimal runtime:** Python 3.11+ standard library only.
@@ -78,6 +79,16 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
 Set it as `GAIA_API_TOKEN` before exposing the service. Open **Connection settings** in the dashboard and enter the token; the browser keeps it in session storage for that tab/session. Liveness and readiness checks are intentionally public and contain no configuration secrets. The readiness check validates SQLite access and returns only a coarse database status. See [SECURITY.md](SECURITY.md) before network deployment.
+
+## Workspace UI and keyboard controls
+
+- Cycle the Aurora, Ember, and Jade accent palettes with the star button in the top bar. Your choice is saved in this browser.
+- Filter recent conversations by title in the sidebar. Press `/` outside an input or editable region to focus the filter.
+- The composer grows as you type, displays its 8,000-character limit, sends with Enter, and inserts a new line with Shift+Enter.
+- Copy an assistant response from its Copy action when the browser Clipboard API is available. The response remains selectable for manual copying.
+- The runtime overview clock shows the browser's local time. Use the UTC quick tool when a UTC timestamp is required.
+
+See [docs/UX_GUIDE.md](docs/UX_GUIDE.md) for the UI interaction and accessibility details.
 
 ## Usage
 
@@ -188,7 +199,7 @@ Compose binds to host loopback, uses a persistent named data volume, runs as a n
 
 See [PLAN.md](PLAN.md), [PROGRESS.md](PROGRESS.md), [CHANGELOG.md](CHANGELOG.md), and [SECURITY.md](SECURITY.md) for delivery scope, current limitations, release history, and security guidance.
 
-## Advanced capabilities (v1.2.0)
+## Advanced capabilities (v1.3.0)
 
 ### Cross-session memory
 

@@ -2,6 +2,20 @@
 
 All notable changes to GAIA are documented here.
 
+## [1.3.0] - 2026-12-29
+
+### Added
+- New same-origin theme layer with three locally persisted accent palettes: Aurora, Ember, and Jade.
+- Search-as-you-type filtering for recent conversation titles and a slash shortcut to focus the filter.
+- Dynamic browser-local clock in the runtime overview.
+- Auto-growing message composer with a live character counter and near-limit warning.
+- Copy actions for assistant responses using the browser Clipboard API when available.
+- Static frontend contract tests and a UI/UX guide.
+
+### Improved
+- Reworked card surfaces, gradients, focus rings, active states, hover feedback, and responsive spacing.
+- Added reduced-motion handling and more descriptive accessible labels for new controls.
+
 ## [1.2.0] - 2026-12-29
 
 ### Added

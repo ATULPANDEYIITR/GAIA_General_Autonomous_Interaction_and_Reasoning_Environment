@@ -49,3 +49,14 @@ The v1.2 work preserves the local-first standard-library architecture and the ex
 - [x] Make event-count retention configurable at startup with a validated upper bound.
 - [x] Keep the most recent configured events and prune older rows as new events are written.
 - [x] Cover retention configuration and persistence behavior with automated tests.
+
+
+## v1.3 workspace experience milestone
+
+- [x] Add three selectable accent palettes with browser-persisted preference.
+- [x] Add session-title filtering and a keyboard shortcut.
+- [x] Add a live browser-local clock to the runtime overview.
+- [x] Add an auto-growing composer and live character-limit feedback.
+- [x] Add assistant response copy actions with Clipboard API error handling.
+- [x] Add same-origin theme stylesheet serving and frontend contract tests.
+- [x] Document UI interactions, keyboard behavior, accessibility, and asset boundaries.

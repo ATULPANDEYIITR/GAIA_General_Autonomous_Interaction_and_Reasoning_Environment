@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: gaia-interaction-environment:1.2.0
+    image: gaia-interaction-environment:1.3.0
     container_name: gaia
     restart: unless-stopped
     ports:

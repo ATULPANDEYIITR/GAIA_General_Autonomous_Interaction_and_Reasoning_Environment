@@ -616,6 +616,16 @@
       event.preventDefault();
       newSession();
     }
+    const target = event.target;
+    const isTyping = target instanceof HTMLElement
+      && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+    if (event.key === "/" && !isTyping) {
+      const filter = $("#session-filter");
+      if (filter && filter.offsetParent !== null) {
+        event.preventDefault();
+        filter.focus();
+      }
+    }
     if (event.key === "Escape") $("#settings-modal").hidden = true;
   });
   initializeAccentPalette();

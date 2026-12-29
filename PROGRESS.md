@@ -69,3 +69,19 @@
 - Added tests for configuration bounds and exact newest-event retention behavior.
 - Updated Compose environment forwarding, `.env.example`, README, changelog, and operations runbook.
 - CI run #14 found missing constructor wiring for the new setting; a follow-up fix restores the validated default and explicit storage parameter. Run #15 confirmed the implementation path works across the rest of the suite, but the retention test fixture accidentally used the default 10,000-event setting while asserting a two-event limit. The fixture now explicitly configures two retained events; run #16 passed on corrected head `0d74fa498220791ce2851186d538cc3634f4c7a6`: all 48 tests passed in 5.808 seconds; Ruff, Python compilation, JavaScript syntax, configuration validation, Docker image build, readiness smoke check, and cleanup all succeeded.
+
+
+## 2026-12-29 — v1.3 workspace experience development
+
+### Implemented
+- Added a same-origin web/static/theme.css design layer. Existing dashboard structure and browser-native application architecture remain in place.
+- Added persistent Aurora, Ember, and Jade accent palettes.
+- Added client-side recent-session filtering and a slash shortcut to focus the filter.
+- Added a browser-local clock, auto-growing message composer, live 8,000-character counter, and assistant response copy actions.
+- Updated runtime static-asset allowlisting, release metadata, README, and changelog.
+- Added frontend contract tests and expanded HTTP coverage for serving the theme stylesheet.
+- Added docs/UX_GUIDE.md to describe the palette system, interactions, keyboard behavior, accessibility, and security boundary.
+
+### Validation
+- First visual-layer commit passed CI run #18.
+- The interaction, contract-test, and release-metadata increment is being validated by GitHub Actions.
