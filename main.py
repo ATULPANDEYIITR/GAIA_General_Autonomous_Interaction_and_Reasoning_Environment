@@ -9,7 +9,7 @@ from src.gaia.server import create_server
 from src.gaia.storage import Store
 
 def build_agent(settings: Settings) -> Agent:
-    store = Store(settings.database_path)
+    store = Store(settings.database_path, audit_retention=settings.audit_retention)
     if settings.remote_enabled:
         reasoner = OpenAICompatibleReasoner(settings.base_url, settings.api_key, settings.model, settings.request_timeout)
     else:

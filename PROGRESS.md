@@ -42,3 +42,47 @@
 - Git tag creation is unavailable through the connected GitHub write actions. The original backup branch remains preserved.
 - GAIA is a single trusted-workspace application, not a multi-tenant environment. Cross-session memory is local to its SQLite database.
 - Workflow plans track operator-managed progress and do not execute external operations.
+
+
+## 2026-12-29 — v1.2 operations and data-lifecycle work
+
+### Implemented on a dedicated development branch
+- Startup now requires a high-entropy API bearer token for non-loopback, wildcard, and non-local hostname bindings.
+- Docker Compose requires the API token explicitly instead of passing an empty default.
+- Added a public liveness/readiness split. Readiness runs SQLite `quick_check(1)` and returns only coarse database status.
+- Changed the Dockerfile and Compose health checks to use the database readiness endpoint.
+- Moved the database-level WAL pragma to store initialization rather than issuing it for each new connection.
+- Added authenticated conversation deletion. The operation removes session-scoped audit events and cascades message deletion; the FTS delete trigger removes indexed message content.
+- Added dashboard delete controls with an irreversible-action confirmation.
+- Added targeted storage and HTTP lifecycle tests, updated runtime version to 1.2.0, and expanded the operator/security documentation.
+
+### Validation state
+- Main-branch baseline CI run #9 was successful before this branch was created.
+- The final branch head passed GitHub Actions run #12: Ruff, Python compilation, JavaScript syntax check, all 46 unit/integration tests, configuration validation, Docker image build, and container readiness smoke check.
+- Runs #10, #11, and #12 all completed successfully for the three successive implementation milestones.
+- A local clone was not available because the execution environment could not resolve github.com; validation was performed by the repository's GitHub Actions runner.
+
+
+### Additional audit-governance increment
+- Replaced the fixed 10,000-event cleanup threshold with a configurable `GAIA_AUDIT_RETENTION` setting (default 10,000; valid configuration range 100–1,000,000).
+- Passed the retention policy from validated environment settings through application construction into the SQLite store.
+- Added tests for configuration bounds and exact newest-event retention behavior.
+- Updated Compose environment forwarding, `.env.example`, README, changelog, and operations runbook.
+- CI run #14 found missing constructor wiring for the new setting; a follow-up fix restores the validated default and explicit storage parameter. Run #15 confirmed the implementation path works across the rest of the suite, but the retention test fixture accidentally used the default 10,000-event setting while asserting a two-event limit. The fixture now explicitly configures two retained events; run #16 passed on corrected head `0d74fa498220791ce2851186d538cc3634f4c7a6`: all 48 tests passed in 5.808 seconds; Ruff, Python compilation, JavaScript syntax, configuration validation, Docker image build, readiness smoke check, and cleanup all succeeded.
+
+
+## 2026-12-29 — v1.3 workspace experience development
+
+### Implemented
+- Added a same-origin web/static/theme.css design layer. Existing dashboard structure and browser-native application architecture remain in place.
+- Added persistent Aurora, Ember, and Jade accent palettes.
+- Added client-side recent-session filtering and a slash shortcut to focus the filter.
+- Added a browser-local clock, auto-growing message composer, live 8,000-character counter, and assistant response copy actions.
+- Updated runtime static-asset allowlisting, release metadata, README, and changelog.
+- Added frontend contract tests and expanded HTTP coverage for serving the theme stylesheet.
+- Added docs/UX_GUIDE.md to describe the palette system, interactions, keyboard behavior, accessibility, and security boundary.
+
+### Validation
+- First visual-layer commit passed CI run #18.
+- GitHub Actions run #20 verified the 5 frontend contract tests but found the new theme stylesheet was missing from the lower-level static-file allowlist (404). The server allowlist was corrected in commit `de79ff0c879a13a179711f22319c5ebfd1d73238`.
+- Run #21 passed on corrected head `de79ff0c879a13a179711f22319c5ebfd1d73238`: all 54 tests passed in 7.748 seconds; Ruff, Python compilation, JavaScript syntax, configuration validation, Docker build, readiness smoke test, and cleanup all succeeded.

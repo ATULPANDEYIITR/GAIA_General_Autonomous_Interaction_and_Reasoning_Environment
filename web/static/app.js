@@ -3,7 +3,7 @@
   const $ = (selector) => document.querySelector(selector);
   const state = {
     sessionId: null, sessions: [], workflows: [], workflowId: null,
-    busy: false, toastTimer: null
+    sessionFilter: "", accent: "aurora", busy: false, toastTimer: null
   };
   const tokenKey = "gaia-api-token";
 
@@ -29,6 +29,34 @@
     element.classList.add("visible");
     clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(() => element.classList.remove("visible"), 2600);
+  }
+
+  const accentPalettes = ["aurora", "ember", "jade"];
+  const accentLabels = { aurora: "Aurora", ember: "Ember", jade: "Jade" };
+
+  function applyAccentPalette(palette, notify = false) {
+    const selected = accentPalettes.includes(palette) ? palette : "aurora";
+    state.accent = selected;
+    document.documentElement.dataset.accent = selected;
+    try { localStorage.setItem("gaia-accent-palette", selected); } catch { /* Storage can be disabled by browser policy. */ }
+    const button = $("#cycle-accent");
+    if (button) {
+      button.title = "Accent palette: " + accentLabels[selected] + " · click to change";
+      button.setAttribute("aria-label", "Accent palette: " + accentLabels[selected] + ". Change palette.");
+      button.dataset.palette = selected;
+    }
+    if (notify) toast(accentLabels[selected] + " palette enabled.");
+  }
+
+  function cycleAccentPalette() {
+    const index = accentPalettes.indexOf(state.accent);
+    applyAccentPalette(accentPalettes[(index + 1) % accentPalettes.length], true);
+  }
+
+  function initializeAccentPalette() {
+    let saved = "aurora";
+    try { saved = localStorage.getItem("gaia-accent-palette") || saved; } catch { /* Use the default palette. */ }
+    applyAccentPalette(saved);
   }
 
   function openSettings() {
@@ -67,6 +95,18 @@
     const date = new Date(timestamp);
     time.textContent = Number.isNaN(date.getTime()) ? "" : date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
     body.append(label, text, time);
+    if (role === "assistant") {
+      const actions = document.createElement("div");
+      actions.className = "message-actions";
+      const copyButton = document.createElement("button");
+      copyButton.type = "button";
+      copyButton.className = "message-copy";
+      copyButton.textContent = "Copy";
+      copyButton.setAttribute("aria-label", "Copy GAIA response");
+      copyButton.addEventListener("click", () => copyResponse(content, copyButton));
+      actions.append(copyButton);
+      body.append(actions);
+    }
     row.append(avatar, body);
     $("#message-stream").append(row);
     $("#message-stream").lastElementChild?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -107,23 +147,40 @@
   function renderSessions() {
     const list = $("#session-list");
     list.replaceChildren();
-    if (state.sessions.length === 0) {
+    const filter = state.sessionFilter.trim().toLocaleLowerCase();
+    const visibleSessions = state.sessions.filter((session) =>
+      !filter || (session.title || "New conversation").toLocaleLowerCase().includes(filter)
+    );
+    if (visibleSessions.length === 0) {
       const empty = document.createElement("p");
       empty.className = "muted empty-sessions";
-      empty.textContent = "Your conversations will appear here.";
+      empty.textContent = state.sessions.length && filter
+        ? "No conversations match this filter."
+        : "Your conversations will appear here.";
       list.append(empty);
       return;
     }
-    state.sessions.forEach((session) => {
-      const button = document.createElement("button");
-      button.className = "session-link" + (session.id === state.sessionId ? " selected" : "");
-      button.type = "button";
-      button.textContent = session.title || "New conversation";
+    visibleSessions.forEach((session) => {
+      const item = document.createElement("div");
+      item.className = "session-item";
+      const openButton = document.createElement("button");
+      openButton.className = "session-link" + (session.id === state.sessionId ? " selected" : "");
+      openButton.type = "button";
+      openButton.textContent = session.title || "New conversation";
+      openButton.setAttribute("aria-current", session.id === state.sessionId ? "true" : "false");
       const detail = document.createElement("small");
       detail.textContent = session.message_count + " messages";
-      button.append(detail);
-      button.addEventListener("click", () => loadSession(session.id));
-      list.append(button);
+      openButton.append(detail);
+      openButton.addEventListener("click", () => loadSession(session.id));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "session-delete";
+      deleteButton.type = "button";
+      deleteButton.textContent = "Delete";
+      deleteButton.setAttribute("aria-label", "Delete conversation: " + (session.title || "New conversation"));
+      deleteButton.addEventListener("click", () => deleteSession(session.id));
+      item.append(openButton, deleteButton);
+      list.append(item);
     });
   }
 
@@ -371,6 +428,27 @@
     } catch (error) { toast(error.message); }
   }
 
+  async function deleteSession(sessionId) {
+    const confirmed = window.confirm(
+      "Delete this conversation, its messages, memory search entries, and session-scoped audit events? This cannot be undone."
+    );
+    if (!confirmed) return;
+    try {
+      await api("/api/sessions/" + encodeURIComponent(sessionId), { method: "DELETE" });
+      if (state.sessionId === sessionId) {
+        state.sessionId = null;
+        $("#message-stream").replaceChildren();
+        $("#conversation-panel").hidden = true;
+        $("#welcome-panel").hidden = false;
+        $("#plan-panel").hidden = true;
+        $("#current-title").textContent = "New conversation";
+      }
+      await refreshOverview();
+      await refreshAudit();
+      toast("Conversation and its stored messages were deleted.");
+    } catch (error) { toast(error.message); }
+  }
+
   async function newSession() {
     try {
       const result = await api("/api/sessions", { method: "POST", body: "{}" });
@@ -397,6 +475,7 @@
       showConversation();
       addMessage("user", content);
       $("#message-input").value = "";
+      updateComposerMetrics();
       showThinking();
       const result = await api("/api/sessions/" + encodeURIComponent(state.sessionId) + "/messages", {
         method: "POST", body: JSON.stringify({ message: content })
@@ -429,6 +508,38 @@
     $("#time-result").textContent = result.utc;
   }
 
+  function updateLocalClock() {
+    const now = new Date();
+    $("#local-clock").textContent = now.toLocaleTimeString([], {
+      hour: "2-digit", minute: "2-digit", second: "2-digit"
+    });
+    $("#local-date").textContent = now.toLocaleDateString([], {
+      weekday: "short", month: "short", day: "numeric"
+    });
+  }
+
+  function updateComposerMetrics() {
+    const input = $("#message-input");
+    const counter = $("#message-counter");
+    const length = input.value.length;
+    counter.textContent = length.toLocaleString() + " / 8,000";
+    counter.classList.toggle("near-limit", length >= 7_200);
+    input.style.height = "auto";
+    input.style.height = Math.min(input.scrollHeight, 180) + "px";
+  }
+
+  async function copyResponse(content, button) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard API unavailable");
+      await navigator.clipboard.writeText(content);
+      button.textContent = "Copied";
+      toast("Response copied to clipboard.");
+      window.setTimeout(() => { button.textContent = "Copy"; }, 1400);
+    } catch {
+      toast("Clipboard access is unavailable. Select the response text to copy it.");
+    }
+  }
+
   async function initialize() {
     try {
       await api("/api/health");
@@ -454,6 +565,12 @@
     }
   });
   $("#new-session").addEventListener("click", newSession);
+  $("#cycle-accent").addEventListener("click", cycleAccentPalette);
+  $("#session-filter").addEventListener("input", (event) => {
+    state.sessionFilter = event.target.value || "";
+    renderSessions();
+  });
+  $("#message-input").addEventListener("input", updateComposerMetrics);
   $("#refresh-sessions").addEventListener("click", () => refreshOverview().catch((error) => toast(error.message)));
   $("#open-settings").addEventListener("click", openSettings);
   $("#open-help").addEventListener("click", () => sendMessage("Help me understand GAIA's capabilities and current runtime mode."));
@@ -499,7 +616,21 @@
       event.preventDefault();
       newSession();
     }
+    const target = event.target;
+    const isTyping = target instanceof HTMLElement
+      && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+    if (event.key === "/" && !isTyping) {
+      const filter = $("#session-filter");
+      if (filter && filter.offsetParent !== null) {
+        event.preventDefault();
+        filter.focus();
+      }
+    }
     if (event.key === "Escape") $("#settings-modal").hidden = true;
   });
+  initializeAccentPalette();
+  updateComposerMetrics();
+  updateLocalClock();
+  window.setInterval(updateLocalClock, 1000);
   initialize();
 })();

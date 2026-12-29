@@ -148,5 +148,14 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("cycle", invalid["error"])
 
+    def test_theme_stylesheet_is_served_with_security_headers(self):
+        status, body, headers = self.request("GET", "/assets/theme.css", token="")
+        self.assertEqual(status, 200)
+        self.assertIn(':root[data-accent="aurora"]', body)
+        self.assertIn(':root[data-accent="ember"]', body)
+        self.assertIn(':root[data-accent="jade"]', body)
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(headers["Cross-Origin-Resource-Policy"], "same-origin")
+
 if __name__ == "__main__":
     unittest.main()

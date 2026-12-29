@@ -29,3 +29,34 @@
 - Limit memory result count, excerpt size, workflow step count, descriptions, and API payload sizes.
 - Audit metadata is capped at 10,000 recent events and excludes tool arguments and secrets.
 - Preserve the existing backup-before-agent recovery branch and use fast-forward-only updates.
+
+
+## v1.2 operations and data-lifecycle milestone
+
+- [x] Require API bearer authentication for non-loopback and wildcard network bindings.
+- [x] Make Docker Compose fail fast when the required API token is absent.
+- [x] Add a database readiness endpoint using SQLite quick integrity checking.
+- [x] Use readiness checks for Docker health reporting.
+- [x] Add authenticated conversation deletion with message, FTS index, and session-audit cleanup.
+- [x] Add dashboard deletion controls with an explicit confirmation step.
+- [x] Add unit and HTTP integration coverage for configuration, readiness, and deletion.
+- [x] Verify the complete branch with GitHub Actions before considering the milestone release-ready.
+
+The v1.2 work preserves the local-first standard-library architecture and the existing single-workspace boundary. It does not introduce multi-tenant claims or external tool execution.
+
+
+### Audit retention policy
+- [x] Make event-count retention configurable at startup with a validated upper bound.
+- [x] Keep the most recent configured events and prune older rows as new events are written.
+- [x] Cover retention configuration and persistence behavior with automated tests.
+
+
+## v1.3 workspace experience milestone
+
+- [x] Add three selectable accent palettes with browser-persisted preference.
+- [x] Add session-title filtering and a keyboard shortcut.
+- [x] Add a live browser-local clock to the runtime overview.
+- [x] Add an auto-growing composer and live character-limit feedback.
+- [x] Add assistant response copy actions with Clipboard API error handling.
+- [x] Add same-origin theme stylesheet serving and frontend contract tests.
+- [x] Document UI interactions, keyboard behavior, accessibility, and asset boundaries.

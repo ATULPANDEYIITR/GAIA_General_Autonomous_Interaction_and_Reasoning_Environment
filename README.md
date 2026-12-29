@@ -7,12 +7,14 @@ GAIA is a local-first foundation for structured interaction, bounded tool use, a
 ## Highlights
 
 - **Persistent context:** SQLite stores sessions and user/assistant messages on the host with owner-only database permissions where supported.
+- **Data lifecycle:** Authenticated conversation deletion removes stored messages, search-index entries, and session-scoped audit events.
 - **Cross-session memory:** FTS5 indexes saved messages for bounded, relevance-ranked recall, with a parameterized LIKE fallback where FTS5 is unavailable.
 - **Governed workflows:** Durable dependency graphs with cycle checks, prerequisite gates, explicit step state transitions, and progress tracking.
 - **Auditability:** A bounded event ledger records agent turns, tool outcomes, and workflow transitions without storing raw tool arguments or credentials.
 - **Provider-neutral adapter:** Optional OpenAI-compatible chat-completions integration configured only through server environment variables.
 - **Bounded tool execution:** An explicit registry exposes a safe arithmetic calculator and UTC clock. The agent permits at most four tool calls in one response cycle.
 - **Transparent local mode:** No model key, network call, or paid service is needed for the default runtime.
+- **Vibrant operator UI:** Aurora, Ember, and Jade accent palettes; instant session filtering; live local clock; auto-growing composer with character count; and one-click assistant response copying.
 - **Responsive workspace:** Session history, conversation view, visible task outline, runtime counters, and quick tools work without a frontend build step.
 - **Defensive defaults:** Input validation, maximum request sizes, bearer-token support, rate limiting, restrictive browser security headers, and parameterized SQL.
 - **Minimal runtime:** Python 3.11+ standard library only.
@@ -52,7 +54,7 @@ Copy `.env.example` to `.env` when using Docker Compose, or export the variables
 | `GAIA_PORT` | `8000` | HTTP port. |
 | `GAIA_DATABASE_PATH` | `data/gaia.sqlite3` | SQLite database file. |
 | `GAIA_ALLOWED_HOSTS` | `localhost,127.0.0.1,::1` | Exact allowed Host header names; add the proxy hostname when deploying behind one. |
-| `GAIA_API_TOKEN` | empty | Optional bearer token. Set a strong value before exposing the API to a network. |
+| `GAIA_API_TOKEN` | empty | Bearer token. Required for non-loopback binds; Docker Compose always requires it for its container bind. |
 | `GAIA_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible API base URL. |
 | `GAIA_LLM_API_KEY` | empty | Server-side model provider credential. |
 | `GAIA_LLM_MODEL` | empty | Provider model identifier. Both model and key are required to enable remote mode. |
@@ -76,7 +78,17 @@ Generate a high-entropy token:
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Set it as `GAIA_API_TOKEN` before exposing the service. Open **Connection settings** in the dashboard and enter the token; the browser keeps it in session storage for that tab/session. Health status is intentionally public and contains no configuration secrets. See [SECURITY.md](SECURITY.md) before network deployment.
+Set it as `GAIA_API_TOKEN` before exposing the service. Open **Connection settings** in the dashboard and enter the token; the browser keeps it in session storage for that tab/session. Liveness and readiness checks are intentionally public and contain no configuration secrets. The readiness check validates SQLite access and returns only a coarse database status. See [SECURITY.md](SECURITY.md) before network deployment.
+
+## Workspace UI and keyboard controls
+
+- Cycle the Aurora, Ember, and Jade accent palettes with the star button in the top bar. Your choice is saved in this browser.
+- Filter recent conversations by title in the sidebar. Press `/` outside an input or editable region to focus the filter.
+- The composer grows as you type, displays its 8,000-character limit, sends with Enter, and inserts a new line with Shift+Enter.
+- Copy an assistant response from its Copy action when the browser Clipboard API is available. The response remains selectable for manual copying.
+- The runtime overview clock shows the browser's local time. Use the UTC quick tool when a UTC timestamp is required.
+
+See [docs/UX_GUIDE.md](docs/UX_GUIDE.md) for the UI interaction and accessibility details.
 
 ## Usage
 
@@ -95,11 +107,13 @@ All API endpoints are same-origin JSON endpoints. When `GAIA_API_TOKEN` is set, 
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/health` | Liveness check (public). |
+| `GET` | `/api/health/ready` | Database readiness check (public; returns 503 when SQLite is unavailable or fails quick integrity checking). |
 | `GET` | `/api/overview` | Session/message counters and runtime mode. |
 | `GET` | `/api/sessions` | Recent sessions. |
 | `GET` | `/api/sessions/{id}` | Session metadata and messages. |
 | `POST` | `/api/sessions` | Create an empty session. |
 | `POST` | `/api/sessions/{id}/messages` | Send a message; JSON body: `{"message":"..."}`. |
+| `DELETE` | `/api/sessions/{id}` | Delete one conversation, messages, FTS index entries, and session-scoped audit events. |
 | `POST` | `/api/tools/calculator` | Run calculator; JSON body: `{"expression":"2 * (3 + 4)"}`. |
 | `POST` | `/api/tools/get_current_time` | Return current UTC timestamp. |
 
@@ -159,6 +173,10 @@ Compose binds to host loopback, uses a persistent named data volume, runs as a n
 
 ## Operational notes
 
+- GAIA refuses to start on a non-loopback `GAIA_HOST` unless `GAIA_API_TOKEN` is configured with at least 24 characters. Docker Compose requires the variable explicitly; populate it in `.env` before starting the stack.
+- `/api/health` is a liveness check. `/api/health/ready` additionally runs SQLite `quick_check(1)` and is used by Docker health checks.
+- Delete a conversation with `DELETE /api/sessions/{id}` and a bearer token when configured. This operation is destructive and cannot be undone; its messages and session-scoped audit events are deleted, and FTS deletion triggers remove indexed content.
+
 - The built-in `ThreadingHTTPServer` is dependency-free and suitable for local or small controlled deployments. For higher traffic or hostile public environments, place it behind a hardened reverse proxy and consider replacing the HTTP layer with a production ASGI/WSGI server.
 - Rate-limit counters are in memory and reset when the process restarts. They are per process, not a distributed abuse-control system.
 - SQLite is appropriate for the current single-instance scope. Back up the database using SQLite-aware backup procedures; do not copy a live database file blindly.
@@ -181,7 +199,7 @@ Compose binds to host loopback, uses a persistent named data volume, runs as a n
 
 See [PLAN.md](PLAN.md), [PROGRESS.md](PROGRESS.md), [CHANGELOG.md](CHANGELOG.md), and [SECURITY.md](SECURITY.md) for delivery scope, current limitations, release history, and security guidance.
 
-## Advanced capabilities (v1.1.0)
+## Advanced capabilities (v1.3.0)
 
 ### Cross-session memory
 
@@ -208,7 +226,7 @@ A step cannot start or complete until every prerequisite is completed. Plans are
 
 ### Activity audit
 
-The audit API records request receipt, tool success/failure, response completion/failure, workflow creation, and workflow step transitions. Raw user prompts, model credentials, and tool arguments are not written to the event details. The application retains the latest 10,000 events.
+The audit API records request receipt, tool success/failure, response completion/failure, workflow creation, and workflow step transitions. Raw user prompts, model credentials, and tool arguments are not written to the event details. The application retains the latest `GAIA_AUDIT_RETENTION` events (default 10,000; configurable from 100 to 1,000,000). Older events are removed as new events are written.
 
 ### Advanced API routes
 

@@ -40,11 +40,11 @@ jobs:
         run: python main.py --check
       - name: Build container image
         run: docker build --tag gaia:ci .
-      - name: Smoke test container HTTP health endpoint
+      - name: Smoke test container readiness endpoint
         run: |
-          docker run --detach --name gaia-ci -p 127.0.0.1:18000:8000 gaia:ci
+          docker run --detach --name gaia-ci --env GAIA_API_TOKEN=ci-only-token-12345678901234567890 -p 127.0.0.1:18000:8000 gaia:ci
           for attempt in $(seq 1 20); do
-            if curl --fail --silent http://127.0.0.1:18000/api/health; then
+            if curl --fail --silent http://127.0.0.1:18000/api/health/ready; then
               echo
               exit 0
             fi

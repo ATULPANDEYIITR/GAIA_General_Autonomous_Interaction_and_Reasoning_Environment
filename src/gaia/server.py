@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from . import __version__
 from .agent import Agent, build_plan
 from .config import Settings
 from .tools import ToolRegistry
@@ -64,11 +65,21 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
         if path == "/":
             self._serve_static("index.html")
             return
-        if path in {"/assets/app.css", "/assets/app.js"}:
+        if path in {"/assets/app.css", "/assets/app.js", "/assets/theme.css"}:
             self._serve_static(path.rsplit("/", 1)[1])
             return
         if path == "/api/health":
-            self._send_json(200, {"status": "ok", "service": "gaia", "version": "1.1.0"})
+            self._send_json(200, {"status": "ok", "service": "gaia", "version": __version__})
+            return
+        if path == "/api/health/ready":
+            ready = self.server.agent.store.health_check()
+            status = 200 if ready else 503
+            label = "ready" if ready else "not_ready"
+            self._send_json(status, {
+                "status": label,
+                "service": "gaia",
+                "checks": {"database": "ok" if ready else "error"},
+            })
             return
         if not path.startswith("/api/"):
             self._send_json(404, {"error": "Resource not found"})
@@ -103,6 +114,9 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {"workflow": workflow}) if workflow else self._send_json(404, {"error": "Workflow not found"})
             elif path.startswith("/api/sessions/"):
                 session_id = path.removeprefix("/api/sessions/")
+                if "/" in session_id:
+                    self._send_json(404, {"error": "Resource not found"})
+                    return
                 result = self.server.agent.get_session(session_id)
                 if result is None:
                     self._send_json(404, {"error": "Session not found"})
@@ -175,6 +189,34 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
             LOGGER.exception("POST request failed")
             self._send_json(500, {"error": "Internal server error"})
 
+    def do_DELETE(self) -> None:
+        if not self._validate_host():
+            return
+        path = unquote(urlsplit(self.path).path)
+        if not path.startswith("/api/"):
+            self._send_json(404, {"error": "Resource not found"})
+            return
+        if not self._authorize() or not self._rate_limit():
+            return
+        prefix = "/api/sessions/"
+        if not path.startswith(prefix):
+            self._send_json(404, {"error": "Resource not found"})
+            return
+        session_id = path.removeprefix(prefix)
+        if not session_id or "/" in session_id:
+            self._send_json(404, {"error": "Resource not found"})
+            return
+        try:
+            deleted = self.server.agent.store.delete_session(session_id)
+        except Exception:
+            LOGGER.exception("DELETE session request failed")
+            self._send_json(500, {"error": "Internal server error"})
+            return
+        if not deleted:
+            self._send_json(404, {"error": "Session not found"})
+            return
+        self._send_json(200, {"deleted": True, "session_id": session_id})
+
     def _validate_host(self) -> bool:
         raw_host = self.headers.get("Host", "")
         try:
@@ -237,7 +279,7 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
         return value
 
     def _serve_static(self, filename: str) -> None:
-        if filename not in {"index.html", "app.css", "app.js"}:
+        if filename not in {"index.html", "app.css", "app.js", "theme.css"}:
             self._send_json(404, {"error": "Resource not found"})
             return
         try:
