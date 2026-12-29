@@ -279,7 +279,7 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
         return value
 
     def _serve_static(self, filename: str) -> None:
-        if filename not in {"index.html", "app.css", "app.js"}:
+        if filename not in {"index.html", "app.css", "app.js", "theme.css"}:
             self._send_json(404, {"error": "Resource not found"})
             return
         try:
