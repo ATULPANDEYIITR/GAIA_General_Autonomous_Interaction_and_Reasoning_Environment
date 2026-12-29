@@ -3,7 +3,7 @@
   const $ = (selector) => document.querySelector(selector);
   const state = {
     sessionId: null, sessions: [], workflows: [], workflowId: null,
-    busy: false, toastTimer: null
+    sessionFilter: "", accent: "aurora", busy: false, toastTimer: null
   };
   const tokenKey = "gaia-api-token";
 
@@ -29,6 +29,34 @@
     element.classList.add("visible");
     clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(() => element.classList.remove("visible"), 2600);
+  }
+
+  const accentPalettes = ["aurora", "ember", "jade"];
+  const accentLabels = { aurora: "Aurora", ember: "Ember", jade: "Jade" };
+
+  function applyAccentPalette(palette, notify = false) {
+    const selected = accentPalettes.includes(palette) ? palette : "aurora";
+    state.accent = selected;
+    document.documentElement.dataset.accent = selected;
+    try { localStorage.setItem("gaia-accent-palette", selected); } catch { /* Storage can be disabled by browser policy. */ }
+    const button = $("#cycle-accent");
+    if (button) {
+      button.title = "Accent palette: " + accentLabels[selected] + " · click to change";
+      button.setAttribute("aria-label", "Accent palette: " + accentLabels[selected] + ". Change palette.");
+      button.dataset.palette = selected;
+    }
+    if (notify) toast(accentLabels[selected] + " palette enabled.");
+  }
+
+  function cycleAccentPalette() {
+    const index = accentPalettes.indexOf(state.accent);
+    applyAccentPalette(accentPalettes[(index + 1) % accentPalettes.length], true);
+  }
+
+  function initializeAccentPalette() {
+    let saved = "aurora";
+    try { saved = localStorage.getItem("gaia-accent-palette") || saved; } catch { /* Use the default palette. */ }
+    applyAccentPalette(saved);
   }
 
   function openSettings() {
@@ -107,20 +135,27 @@
   function renderSessions() {
     const list = $("#session-list");
     list.replaceChildren();
-    if (state.sessions.length === 0) {
+    const filter = state.sessionFilter.trim().toLocaleLowerCase();
+    const visibleSessions = state.sessions.filter((session) =>
+      !filter || (session.title || "New conversation").toLocaleLowerCase().includes(filter)
+    );
+    if (visibleSessions.length === 0) {
       const empty = document.createElement("p");
       empty.className = "muted empty-sessions";
-      empty.textContent = "Your conversations will appear here.";
+      empty.textContent = state.sessions.length && filter
+        ? "No conversations match this filter."
+        : "Your conversations will appear here.";
       list.append(empty);
       return;
     }
-    state.sessions.forEach((session) => {
+    visibleSessions.forEach((session) => {
       const item = document.createElement("div");
       item.className = "session-item";
       const openButton = document.createElement("button");
       openButton.className = "session-link" + (session.id === state.sessionId ? " selected" : "");
       openButton.type = "button";
       openButton.textContent = session.title || "New conversation";
+      openButton.setAttribute("aria-current", session.id === state.sessionId ? "true" : "false");
       const detail = document.createElement("small");
       detail.textContent = session.message_count + " messages";
       openButton.append(detail);
@@ -485,6 +520,11 @@
     }
   });
   $("#new-session").addEventListener("click", newSession);
+  $("#cycle-accent").addEventListener("click", cycleAccentPalette);
+  $("#session-filter").addEventListener("input", (event) => {
+    state.sessionFilter = event.target.value || "";
+    renderSessions();
+  });
   $("#refresh-sessions").addEventListener("click", () => refreshOverview().catch((error) => toast(error.message)));
   $("#open-settings").addEventListener("click", openSettings);
   $("#open-help").addEventListener("click", () => sendMessage("Help me understand GAIA's capabilities and current runtime mode."));
@@ -532,5 +572,6 @@
     }
     if (event.key === "Escape") $("#settings-modal").hidden = true;
   });
+  initializeAccentPalette();
   initialize();
 })();

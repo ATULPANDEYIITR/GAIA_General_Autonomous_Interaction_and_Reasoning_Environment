@@ -65,7 +65,7 @@ class GaiaRequestHandler(BaseHTTPRequestHandler):
         if path == "/":
             self._serve_static("index.html")
             return
-        if path in {"/assets/app.css", "/assets/app.js"}:
+        if path in {"/assets/app.css", "/assets/app.js", "/assets/theme.css"}:
             self._serve_static(path.rsplit("/", 1)[1])
             return
         if path == "/api/health":
