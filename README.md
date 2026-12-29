@@ -53,7 +53,7 @@ Copy `.env.example` to `.env` when using Docker Compose, or export the variables
 | `GAIA_PORT` | `8000` | HTTP port. |
 | `GAIA_DATABASE_PATH` | `data/gaia.sqlite3` | SQLite database file. |
 | `GAIA_ALLOWED_HOSTS` | `localhost,127.0.0.1,::1` | Exact allowed Host header names; add the proxy hostname when deploying behind one. |
-| `GAIA_API_TOKEN` | empty | Optional bearer token. Set a strong value before exposing the API to a network. |
+| `GAIA_API_TOKEN` | empty | Bearer token. Required for non-loopback binds; Docker Compose always requires it for its container bind. |
 | `GAIA_LLM_BASE_URL` | `https://api.openai.com/v1` | OpenAI-compatible API base URL. |
 | `GAIA_LLM_API_KEY` | empty | Server-side model provider credential. |
 | `GAIA_LLM_MODEL` | empty | Provider model identifier. Both model and key are required to enable remote mode. |

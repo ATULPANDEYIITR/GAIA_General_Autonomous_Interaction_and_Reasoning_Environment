@@ -53,6 +53,7 @@ class Settings:
     max_body_bytes: int = 32_768
     rate_limit: int = 90
     rate_window_seconds: int = 60
+    audit_retention: int = 10_000
 
     @property
     def remote_enabled(self) -> bool:

@@ -68,4 +68,4 @@
 - Passed the retention policy from validated environment settings through application construction into the SQLite store.
 - Added tests for configuration bounds and exact newest-event retention behavior.
 - Updated Compose environment forwarding, `.env.example`, README, changelog, and operations runbook.
-- CI for this additional increment is pending and will be recorded after the branch run completes.
+- CI run #14 found missing constructor wiring for the new setting; a follow-up fix restores the validated default and explicit storage parameter. The corrected branch is being revalidated.

@@ -31,7 +31,10 @@ class Store:
         "tell", "show", "find", "explain",
     }
 
-    def __init__(self, database_path: Path | str) -> None:
+    def __init__(self, database_path: Path | str, audit_retention: int = 10_000) -> None:
+        if type(audit_retention) is not int or not 1 <= audit_retention <= 1_000_000:
+            raise ValueError("Audit retention must be an integer between 1 and 1,000,000")
+        self.audit_retention = audit_retention
         self.database_path = Path(database_path)
         if str(self.database_path) == ":memory:":
             raise ValueError("GAIA requires a file-backed SQLite database so sessions persist across requests")
