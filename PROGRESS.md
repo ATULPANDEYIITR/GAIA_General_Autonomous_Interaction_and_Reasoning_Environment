@@ -58,5 +58,6 @@
 
 ### Validation state
 - Main-branch baseline CI run #9 was successful before this branch was created.
-- The development PR is open as a draft. Branch-specific CI execution has not yet been confirmed.
-- Local container cloning was blocked by the execution environment's DNS/network restriction; no local test or Docker result is claimed for this branch.
+- The final branch head passed GitHub Actions run #12: Ruff, Python compilation, JavaScript syntax check, all 46 unit/integration tests, configuration validation, Docker image build, and container readiness smoke check.
+- Runs #10, #11, and #12 all completed successfully for the three successive implementation milestones.
+- A local clone was not available because the execution environment could not resolve github.com; validation was performed by the repository's GitHub Actions runner.

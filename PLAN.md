@@ -40,6 +40,6 @@
 - [x] Add authenticated conversation deletion with message, FTS index, and session-audit cleanup.
 - [x] Add dashboard deletion controls with an explicit confirmation step.
 - [x] Add unit and HTTP integration coverage for configuration, readiness, and deletion.
-- [ ] Verify the complete branch with GitHub Actions before considering the milestone release-ready.
+- [x] Verify the complete branch with GitHub Actions before considering the milestone release-ready.
 
 The v1.2 work preserves the local-first standard-library architecture and the existing single-workspace boundary. It does not introduce multi-tenant claims or external tool execution.
