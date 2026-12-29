@@ -115,15 +115,25 @@
       return;
     }
     state.sessions.forEach((session) => {
-      const button = document.createElement("button");
-      button.className = "session-link" + (session.id === state.sessionId ? " selected" : "");
-      button.type = "button";
-      button.textContent = session.title || "New conversation";
+      const item = document.createElement("div");
+      item.className = "session-item";
+      const openButton = document.createElement("button");
+      openButton.className = "session-link" + (session.id === state.sessionId ? " selected" : "");
+      openButton.type = "button";
+      openButton.textContent = session.title || "New conversation";
       const detail = document.createElement("small");
       detail.textContent = session.message_count + " messages";
-      button.append(detail);
-      button.addEventListener("click", () => loadSession(session.id));
-      list.append(button);
+      openButton.append(detail);
+      openButton.addEventListener("click", () => loadSession(session.id));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "session-delete";
+      deleteButton.type = "button";
+      deleteButton.textContent = "Delete";
+      deleteButton.setAttribute("aria-label", "Delete conversation: " + (session.title || "New conversation"));
+      deleteButton.addEventListener("click", () => deleteSession(session.id));
+      item.append(openButton, deleteButton);
+      list.append(item);
     });
   }
 
@@ -368,6 +378,27 @@
       $("#current-title").textContent = result.session.title;
       $("#plan-panel").hidden = true;
       renderSessions();
+    } catch (error) { toast(error.message); }
+  }
+
+  async function deleteSession(sessionId) {
+    const confirmed = window.confirm(
+      "Delete this conversation, its messages, memory search entries, and session-scoped audit events? This cannot be undone."
+    );
+    if (!confirmed) return;
+    try {
+      await api("/api/sessions/" + encodeURIComponent(sessionId), { method: "DELETE" });
+      if (state.sessionId === sessionId) {
+        state.sessionId = null;
+        $("#message-stream").replaceChildren();
+        $("#conversation-panel").hidden = true;
+        $("#welcome-panel").hidden = false;
+        $("#plan-panel").hidden = true;
+        $("#current-title").textContent = "New conversation";
+      }
+      await refreshOverview();
+      await refreshAudit();
+      toast("Conversation and its stored messages were deleted.");
     } catch (error) { toast(error.message); }
   }
 

@@ -2,6 +2,23 @@
 
 All notable changes to GAIA are documented here.
 
+## [1.2.0] - 2026-12-29
+
+### Added
+- Database readiness endpoint backed by SQLite quick integrity checking; Docker health checks now use readiness rather than liveness alone.
+- Authenticated conversation deletion with transactional cleanup of messages, FTS index rows, and session-scoped audit events.
+- Dashboard controls for deleting individual conversations with a destructive-action confirmation.
+
+### Security
+- Non-loopback and wildcard network bindings now require a configured API bearer token.
+- Docker Compose refuses to start when the required API token is missing.
+- Container smoke verification now supplies a dedicated non-production test token.
+- Liveness and readiness responses expose only service status and coarse database readiness.
+
+### Reliability
+- SQLite WAL mode is configured during store initialization rather than re-applied on each connection.
+- Runtime version reporting now uses the package version constant.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added

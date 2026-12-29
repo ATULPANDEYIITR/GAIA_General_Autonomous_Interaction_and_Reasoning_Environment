@@ -42,3 +42,21 @@
 - Git tag creation is unavailable through the connected GitHub write actions. The original backup branch remains preserved.
 - GAIA is a single trusted-workspace application, not a multi-tenant environment. Cross-session memory is local to its SQLite database.
 - Workflow plans track operator-managed progress and do not execute external operations.
+
+
+## 2026-12-29 — v1.2 operations and data-lifecycle work
+
+### Implemented on a dedicated development branch
+- Startup now requires a high-entropy API bearer token for non-loopback, wildcard, and non-local hostname bindings.
+- Docker Compose requires the API token explicitly instead of passing an empty default.
+- Added a public liveness/readiness split. Readiness runs SQLite `quick_check(1)` and returns only coarse database status.
+- Changed the Dockerfile and Compose health checks to use the database readiness endpoint.
+- Moved the database-level WAL pragma to store initialization rather than issuing it for each new connection.
+- Added authenticated conversation deletion. The operation removes session-scoped audit events and cascades message deletion; the FTS delete trigger removes indexed message content.
+- Added dashboard delete controls with an irreversible-action confirmation.
+- Added targeted storage and HTTP lifecycle tests, updated runtime version to 1.2.0, and expanded the operator/security documentation.
+
+### Validation state
+- Main-branch baseline CI run #9 was successful before this branch was created.
+- The development PR is open as a draft. Branch-specific CI execution has not yet been confirmed.
+- Local container cloning was blocked by the execution environment's DNS/network restriction; no local test or Docker result is claimed for this branch.

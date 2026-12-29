@@ -63,3 +63,42 @@ progress.workflow-progress{appearance:none;display:block;width:100%;height:5px;b
 progress.workflow-progress::-webkit-progress-bar{background:rgba(150,171,208,.12);border-radius:9px}
 progress.workflow-progress::-webkit-progress-value{background:linear-gradient(90deg,#69cddd,#8baeff);border-radius:9px}
 progress.workflow-progress::-moz-progress-bar{background:linear-gradient(90deg,#69cddd,#8baeff);border-radius:9px}
+
+
+/* Conversation lifecycle controls */
+.session-item {
+  display: flex;
+  align-items: stretch;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.session-item .session-link {
+  flex: 1;
+  min-width: 0;
+}
+
+.session-delete {
+  flex: 0 0 auto;
+  align-self: center;
+  border: 1px solid var(--border, #394052);
+  border-radius: 0.55rem;
+  padding: 0.45rem 0.6rem;
+  color: var(--muted, #a5aec0);
+  background: transparent;
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.session-delete:hover,
+.session-delete:focus-visible {
+  color: var(--danger, #ff7979);
+  border-color: currentColor;
+}
+
+.session-delete:focus-visible,
+.session-item .session-link:focus-visible {
+  outline: 2px solid var(--accent, #8aa8ff);
+  outline-offset: 2px;
+}
