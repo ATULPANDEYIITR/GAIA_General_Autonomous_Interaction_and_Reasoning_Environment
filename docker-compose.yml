@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: gaia-interaction-environment:1.0.0
+    image: gaia-interaction-environment:1.2.0
     container_name: gaia
     restart: unless-stopped
     ports:
@@ -13,7 +13,7 @@ services:
       GAIA_PORT: 8000
       GAIA_DATABASE_PATH: /app/data/gaia.sqlite3
       GAIA_ALLOWED_HOSTS: ${GAIA_ALLOWED_HOSTS:-localhost,127.0.0.1,::1}
-      GAIA_API_TOKEN: ${GAIA_API_TOKEN:-}
+      GAIA_API_TOKEN: ${GAIA_API_TOKEN:?Set a strong GAIA_API_TOKEN in .env before starting}
       GAIA_LLM_BASE_URL: ${GAIA_LLM_BASE_URL:-https://api.openai.com/v1}
       GAIA_LLM_API_KEY: ${GAIA_LLM_API_KEY:-}
       GAIA_LLM_MODEL: ${GAIA_LLM_MODEL:-}

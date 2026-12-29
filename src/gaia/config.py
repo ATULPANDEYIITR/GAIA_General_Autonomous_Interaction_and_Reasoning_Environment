@@ -1,12 +1,16 @@
 """Environment-backed configuration for GAIA."""
 from __future__ import annotations
+
+import ipaddress
 import os
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
+
 class ConfigurationError(ValueError):
     """Raised when an environment setting is invalid."""
+
 
 def _positive_int(name: str, default: int, *, minimum: int = 1, maximum: int = 1_000_000) -> int:
     raw = os.getenv(name, str(default)).strip()
@@ -17,6 +21,22 @@ def _positive_int(name: str, default: int, *, minimum: int = 1, maximum: int = 1
     if not minimum <= value <= maximum:
         raise ConfigurationError(f"{name} must be between {minimum} and {maximum}")
     return value
+
+
+def _is_loopback_host(host: str) -> bool:
+    """Return True only for explicit localhost or an IP loopback address."""
+    normalized = host.strip().lower().rstrip(".")
+    if normalized in {"localhost", "localhost.localdomain"}:
+        return True
+    if normalized.startswith("[") and normalized.endswith("]"):
+        normalized = normalized[1:-1]
+    try:
+        return ipaddress.ip_address(normalized.split("%", 1)[0]).is_loopback
+    except ValueError:
+        # Hostnames other than localhost are treated as network-facing. This
+        # intentionally fails closed rather than attempting DNS resolution.
+        return False
+
 
 @dataclass(frozen=True, slots=True)
 class Settings:
@@ -44,11 +64,20 @@ class Settings:
         port = _positive_int("GAIA_PORT", 8000, maximum=65535)
         database_path = Path(os.getenv("GAIA_DATABASE_PATH", "data/gaia.sqlite3")).expanduser()
         api_token = os.getenv("GAIA_API_TOKEN", "").strip()
-        allowed_hosts = tuple(item.strip().lower().strip(".") for item in os.getenv("GAIA_ALLOWED_HOSTS", "localhost,127.0.0.1,::1").split(",") if item.strip())
+        allowed_hosts = tuple(
+            item.strip().lower().strip(".")
+            for item in os.getenv("GAIA_ALLOWED_HOSTS", "localhost,127.0.0.1,::1").split(",")
+            if item.strip()
+        )
         if not allowed_hosts:
             raise ConfigurationError("GAIA_ALLOWED_HOSTS must contain at least one hostname")
         if api_token and len(api_token) < 24:
             raise ConfigurationError("GAIA_API_TOKEN must contain at least 24 characters")
+        if not api_token and not _is_loopback_host(host):
+            raise ConfigurationError(
+                "GAIA_API_TOKEN is required when GAIA_HOST is not a loopback address"
+            )
+
         model = os.getenv("GAIA_LLM_MODEL", "").strip()
         base_url = os.getenv("GAIA_LLM_BASE_URL", "https://api.openai.com/v1").strip().rstrip("/")
         api_key = os.getenv("GAIA_LLM_API_KEY", "").strip()
@@ -60,8 +89,14 @@ class Settings:
         if bool(api_key) != bool(model):
             raise ConfigurationError("Set both GAIA_LLM_API_KEY and GAIA_LLM_MODEL to enable a remote model")
         return cls(
-            host=host, port=port, database_path=database_path, api_token=api_token,
-            allowed_hosts=allowed_hosts, model=model, base_url=base_url, api_key=api_key,
+            host=host,
+            port=port,
+            database_path=database_path,
+            api_token=api_token,
+            allowed_hosts=allowed_hosts,
+            model=model,
+            base_url=base_url,
+            api_key=api_key,
             request_timeout=_positive_int("GAIA_REQUEST_TIMEOUT", 45, maximum=300),
             max_history=_positive_int("GAIA_MAX_HISTORY", 24, minimum=2, maximum=100),
             max_body_bytes=_positive_int("GAIA_MAX_BODY_BYTES", 32_768, minimum=1_024, maximum=1_048_576),
