@@ -8,7 +8,7 @@ from src.gaia.storage import Store
 class StorageLifecycleTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.store = Store(Path(self.temp_dir.name) / "gaia.sqlite3")
+        self.store = Store(Path(self.temp_dir.name) / "gaia.sqlite3", audit_retention=2)
 
     def tearDown(self):
         self.temp_dir.cleanup()
